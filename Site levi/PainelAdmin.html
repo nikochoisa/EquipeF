@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+
+<script>
+
+if(
+    sessionStorage.getItem("tipoUsuario")
+    !== "admin"
+){
+    window.location.href = "EquipeF.html";
+}
+
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Painel Admin</title>
+
+<link rel="stylesheet" href="style.css">
+
+</head>
+<body>
+
+<div class="painel-admin">
+
+    <div class="topo">
+
+        <div class="logo-topo">
+            <img src="logo.png" alt="Logo" onerror="this.style.display='none'">
+        </div>
+
+        <div class="tempo-box">
+
+            <label>CONTAGEM DE DIAS</label>
+
+            <input
+                type="number"
+                id="dias"
+            >
+
+            <label>Hora</label>
+
+            <input
+                type="time"
+                id="hora"
+            >
+
+        </div>
+
+    </div>
+
+    <div class="principal">
+
+        <div class="players-box">
+
+            <h2>Usuário</h2>
+
+            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px;">
+                <img
+                    id="perfilFoto"
+                    src="https://via.placeholder.com/300"
+                    alt="Icon"
+                    onclick="trocarFotoPerfil()"
+                    style="width: 140px; height: 140px; object-fit: cover; border: 3px solid black; cursor: pointer;"
+                >
+
+                <div style="flex: 1; display: flex; flex-direction: column; gap: 10px;">
+                    <input
+                        type="text"
+                        id="perfilNome"
+                        class="campo"
+                        placeholder="Nome"
+                    >
+                    <input
+                        type="text"
+                        id="perfilSubnome"
+                        class="campo"
+                        placeholder="Título / Cargo"
+                    >
+                </div>
+            </div>
+
+            <textarea
+                id="perfilTexto"
+                rows="25"
+                placeholder="Escreva seu texto aqui..."
+            ></textarea>
+
+        </div>
+
+        <div class="lado-direito">
+
+            <div class="secao">
+
+                <h2>Agentes de Elite</h2>
+
+                <div id="listaElite"></div>
+
+                <button onclick="adicionarElite()">
+                    +
+                </button>
+
+            </div>
+
+            <div class="secao">
+
+                <h2>Especialistas</h2>
+
+                <div id="listaEspecialistas"></div>
+
+                <button onclick="adicionarEspecialista()">
+                    +
+                </button>
+
+            </div>
+
+            <div class="secao">
+
+                <h2>Nível de Confiança</h2>
+
+                <div id="listaConfianca"></div>
+
+                <button onclick="adicionarConfianca()">
+                    +
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <button onclick="salvarTudo()">
+        Salvar Tudo
+    </button>
+
+</div>
+
+<script src="Painel.js"></script>
+<div id="modalNpc" class="modal" style="display:none;">
+
+    <div class="modal-content">
+
+        <h2 id="modalNome">
+            NPC
+        </h2>
+
+        <button onclick="fecharModal()">
+            Fechar
+        </button>
+
+        <div class="modal-grid">
+
+            <div class="foto-area">
+
+                <img
+                    id="modalImagem"
+                    src="https://via.placeholder.com/300"
+                    class="foto-grande"
+                >
+
+            </div>
+
+            <div class="tasks-area">
+
+                <h3>TASKS</h3>
+
+                <div id="listaTasksNpc">
+
+                </div>
+
+                <button onclick="adicionarTaskNpc()">
+                    + Task
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>
