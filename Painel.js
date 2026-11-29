@@ -52,10 +52,15 @@ function carregarPerfilUsuario() {
     const meuPerfil = perfisCache[chave] || {};
 
     fotoPerfilAtual = meuPerfil.foto || FOTO_PADRAO;
-    document.getElementById("perfilFoto").src = fotoPerfilAtual;
-    document.getElementById("perfilNome").value = meuPerfil.nome || "";
-    document.getElementById("perfilSubnome").value = meuPerfil.subnome || "";
-    document.getElementById("perfilTexto").value = meuPerfil.texto || "";
+    const elFoto = document.getElementById("perfilFoto");
+    const elNome = document.getElementById("perfilNome");
+    const elSubnome = document.getElementById("perfilSubnome");
+    const elTexto = document.getElementById("perfilTexto");
+
+    if (elFoto) elFoto.src = fotoPerfilAtual;
+    if (elNome) elNome.value = meuPerfil.nome || "";
+    if (elSubnome) elSubnome.value = meuPerfil.subnome || "";
+    if (elTexto) elTexto.value = meuPerfil.texto || "";
 }
 
 async function salvarPerfilUsuarioNaNuvem() {
@@ -64,9 +69,9 @@ async function salvarPerfilUsuarioNaNuvem() {
 
     const perfilAtualizado = {
         foto: fotoPerfilAtual,
-        nome: document.getElementById("perfilNome").value,
-        subnome: document.getElementById("perfilSubnome").value,
-        texto: document.getElementById("perfilTexto").value
+        nome: document.getElementById("perfilNome")?.value ?? "",
+        subnome: document.getElementById("perfilSubnome")?.value ?? "",
+        texto: document.getElementById("perfilTexto")?.value ?? ""
     };
 
     perfisCache[chave] = perfilAtualizado;
@@ -74,51 +79,61 @@ async function salvarPerfilUsuarioNaNuvem() {
     await escreverNoFirebase(`perfisUsuarios/${chave}`, perfilAtualizado);
 }
 
-function comprimirImagemAteLimite(arquivo, maxLado = 2560, qualidade = 0.88, callback) {
-    const leitor = new FileReader();
-    leitor.onload = function (evento) {
-        const img = new Image();
-        img.onload = function () {
-            let { width, height } = img;
+function comprimirImagemAteLimite(arquivo, maxLado = 800, qualidade = 0.5, callback) {
+    if (!arquivo || !arquivo.type.startsWith("image/")) {
+        alert("Por favor, selecione um arquivo de imagem válido.");
+        return;
+    }
 
-            if (width > maxLado || height > maxLado) {
-                if (width >= height) {
-                    height = Math.round((height * maxLado) / width);
-                    width = maxLado;
-                } else {
-                    width = Math.round((width * maxLado) / height);
-                    height = maxLado;
-                }
+    const urlTemporaria = URL.createObjectURL(arquivo);
+    const img = new Image();
+
+    img.onload = function () {
+        let { width, height } = img;
+
+        if (width > maxLado || height > maxLado) {
+            if (width >= height) {
+                height = Math.round((height * maxLado) / width);
+                width = maxLado;
+            } else {
+                width = Math.round((width * maxLado) / height);
+                height = maxLado;
             }
+        }
 
-            const canvas = document.createElement("canvas");
-            canvas.width = width;
-            canvas.height = height;
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
 
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, width, height);
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
 
-           const tipoSaida = "image/jpeg";
-            const resultado = tipoSaida === "image/png"
-                ? canvas.toDataURL("image/png")
-                : canvas.toDataURL("image/jpeg", qualidade);
+        const resultado = canvas.toDataURL("image/jpeg", qualidade);
 
+        URL.revokeObjectURL(urlTemporaria);
+
+        if (typeof callback === "function") {
             callback(resultado);
-        };
-        img.src = evento.target.result;
+        }
     };
-    leitor.readAsDataURL(arquivo);
+
+    img.onerror = function () {
+        URL.revokeObjectURL(urlTemporaria);
+        alert("Não foi possível ler a imagem selecionada.");
+    };
+
+    img.src = urlTemporaria;
 }
 
-function escolherImagemDoPc(callback) {
+function escolherImagemDoPc(callback, maxLado = 800, qualidade = 0.5) {
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "image/*";
 
     input.onchange = function (e) {
-        const arquivo = e.target.files[0];
+        const arquivo = e.target.files && e.target.files[0];
         if (!arquivo) return;
-        comprimirImagemAteLimite(arquivo, 800, 0.5, callback);
+        comprimirImagemAteLimite(arquivo, maxLado, qualidade, callback);
     };
 
     input.click();
@@ -127,7 +142,8 @@ function escolherImagemDoPc(callback) {
 function trocarFotoPerfil() {
     escolherImagemDoPc(function (imagemProcessada) {
         fotoPerfilAtual = imagemProcessada;
-        document.getElementById("perfilFoto").src = imagemProcessada;
+        const elFoto = document.getElementById("perfilFoto");
+        if (elFoto) elFoto.src = imagemProcessada;
     });
 }
 
@@ -149,12 +165,13 @@ function aplicarDadosPainel(parsed) {
     };
 
     const elCabecalho = document.getElementById("cabecalho");
-    if (elCabecalho) {
-        elCabecalho.value = dadosPainel.cabecalho;
-    }
+    if (elCabecalho) elCabecalho.value = dadosPainel.cabecalho;
 
-    document.getElementById("dias").value = dadosPainel.dias;
-    document.getElementById("hora").value = dadosPainel.hora;
+    const elDias = document.getElementById("dias");
+    if (elDias) elDias.value = dadosPainel.dias;
+
+    const elHora = document.getElementById("hora");
+    if (elHora) elHora.value = dadosPainel.hora;
 }
 
 window.onload = async function () {
@@ -218,7 +235,8 @@ function trocarFotoPainelNpc(categoria, index) {
     escolherImagemDoPc(function (imagemProcessada) {
         dadosPainel[categoria][index].fotoPainel = imagemProcessada;
         if (npcAtualId && dadosPainel[categoria][index].id === npcAtualId) {
-            document.getElementById("modalImagem").src = imagemProcessada;
+            const elModalImg = document.getElementById("modalImagem");
+            if (elModalImg) elModalImg.src = imagemProcessada;
         }
     });
 }
@@ -260,22 +278,28 @@ function adicionarConfianca() {
 
 function renderizarListas() {
     const divElite = document.getElementById("listaElite");
-    divElite.innerHTML = "";
-    dadosPainel.elite.forEach((npc, index) => {
-        divElite.innerHTML += criarCardAgente(npc, "elite", index);
-    });
+    if (divElite) {
+        divElite.innerHTML = "";
+        dadosPainel.elite.forEach((npc, index) => {
+            divElite.innerHTML += criarCardAgente(npc, "elite", index);
+        });
+    }
 
     const divEsp = document.getElementById("listaEspecialistas");
-    divEsp.innerHTML = "";
-    dadosPainel.especialistas.forEach((npc, index) => {
-        divEsp.innerHTML += criarCardAgente(npc, "especialistas", index);
-    });
+    if (divEsp) {
+        divEsp.innerHTML = "";
+        dadosPainel.especialistas.forEach((npc, index) => {
+            divEsp.innerHTML += criarCardAgente(npc, "especialistas", index);
+        });
+    }
 
     const divConf = document.getElementById("listaConfianca");
-    divConf.innerHTML = "";
-    dadosPainel.confianca.forEach((npc, index) => {
-        divConf.innerHTML += criarCardConfianca(npc, index);
-    });
+    if (divConf) {
+        divConf.innerHTML = "";
+        dadosPainel.confianca.forEach((npc, index) => {
+            divConf.innerHTML += criarCardConfianca(npc, index);
+        });
+    }
 }
 
 function criarCardAgente(npc, categoria, index) {
@@ -365,26 +389,30 @@ function abrirModalNpc(id, categoria, index) {
 
     const npc = dadosPainel[categoria][index];
 
-    document.getElementById("modalNome").innerText = npc.nome || "NPC Sem Nome";
+    const elModalNome = document.getElementById("modalNome");
+    if (elModalNome) elModalNome.innerText = npc.nome || "NPC Sem Nome";
 
     const imgModal = document.getElementById("modalImagem");
-    imgModal.src = npc.fotoPainel || FOTO_PADRAO;
-
-    imgModal.onclick = function () {
-        trocarFotoPainelNpc(npcAtualCategoria, npcAtualIndex);
-    };
+    if (imgModal) {
+        imgModal.src = npc.fotoPainel || FOTO_PADRAO;
+        imgModal.onclick = function () {
+            trocarFotoPainelNpc(npcAtualCategoria, npcAtualIndex);
+        };
+    }
 
     if (!dadosPainel.tasksPorNpc[npcAtualId]) {
         dadosPainel.tasksPorNpc[npcAtualId] = [];
     }
 
     renderizarTasksNpc();
-    document.getElementById("modalNpc").style.display = "flex";
+    const elModalNpc = document.getElementById("modalNpc");
+    if (elModalNpc) elModalNpc.style.display = "flex";
 }
 
 function fecharModal() {
     salvarTasksNpc();
-    document.getElementById("modalNpc").style.display = "none";
+    const elModalNpc = document.getElementById("modalNpc");
+    if (elModalNpc) elModalNpc.style.display = "none";
     npcAtualId = null;
     npcAtualCategoria = null;
     npcAtualIndex = null;
@@ -405,6 +433,7 @@ function adicionarTaskNpc() {
 
 function renderizarTasksNpc() {
     const container = document.getElementById("listaTasksNpc");
+    if (!container) return;
     container.innerHTML = "";
 
     const tasks = dadosPainel.tasksPorNpc[npcAtualId] || [];
@@ -448,6 +477,7 @@ function removerTaskNpc(index) {
 function salvarTasksNpc() {
     if (!npcAtualId) return;
     const container = document.getElementById("listaTasksNpc");
+    if (!container) return;
     const cards = container.querySelectorAll(".task-npc");
     const tasksAtualizadas = [];
 
@@ -469,8 +499,15 @@ async function salvarTudo() {
         dadosPainel.cabecalho = elCabecalho.value;
     }
 
-    dadosPainel.hora = document.getElementById("hora").value;
-    dadosPainel.dias = document.getElementById("dias").value;
+    const elHora = document.getElementById("hora");
+    if (elHora) {
+        dadosPainel.hora = elHora.value;
+    }
+
+    const elDias = document.getElementById("dias");
+    if (elDias) {
+        dadosPainel.dias = elDias.value;
+    }
 
     try {
         localStorage.setItem("painelCompleto", JSON.stringify(dadosPainel));
