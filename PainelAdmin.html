@@ -4,10 +4,10 @@
 
 <script>
 
-if(
+if (
     sessionStorage.getItem("tipoUsuario")
     !== "admin"
-){
+) {
     window.location.href = "EquipeF.html";
 }
 
@@ -33,14 +33,14 @@ if(
 
         <div class="tempo-box">
 
-            <label>CONTAGEM DE DIAS</label>
+            <label for="dias">CONTAGEM DE DIAS</label>
 
             <input
                 type="number"
                 id="dias"
             >
 
-            <label>Hora</label>
+            <label for="hora">Hora</label>
 
             <input
                 type="time"
@@ -61,7 +61,7 @@ if(
                 <img
                     id="perfilFoto"
                     src="https://via.placeholder.com/300"
-                    alt="Icon"
+                    alt="Foto do perfil"
                     onclick="trocarFotoPerfil()"
                     style="width: 140px; height: 140px; object-fit: cover; border: 3px solid black; cursor: pointer;"
                 >
@@ -98,7 +98,7 @@ if(
 
                 <div id="listaElite"></div>
 
-                <button onclick="adicionarElite()">
+                <button type="button" onclick="adicionarElite()">
                     +
                 </button>
 
@@ -110,7 +110,7 @@ if(
 
                 <div id="listaEspecialistas"></div>
 
-                <button onclick="adicionarEspecialista()">
+                <button type="button" onclick="adicionarEspecialista()">
                     +
                 </button>
 
@@ -122,7 +122,7 @@ if(
 
                 <div id="listaConfianca"></div>
 
-                <button onclick="adicionarConfianca()">
+                <button type="button" onclick="adicionarConfianca()">
                     +
                 </button>
 
@@ -132,14 +132,13 @@ if(
 
     </div>
 
-    <button onclick="salvarTudo()">
+    <button type="button" onclick="salvarTudo()">
         Salvar Tudo
     </button>
 
 </div>
 
-<script src="Painel.js"></script>
-<div id="modalNpc" class="modal" style="display:none;">
+<div id="modalNpc" class="modal" style="display: none;">
 
     <div class="modal-content">
 
@@ -147,7 +146,7 @@ if(
             NPC
         </h2>
 
-        <button onclick="fecharModal()">
+        <button type="button" onclick="fecharModal()">
             Fechar
         </button>
 
@@ -158,7 +157,9 @@ if(
                 <img
                     id="modalImagem"
                     src="https://via.placeholder.com/300"
+                    alt="Imagem do NPC"
                     class="foto-grande"
+                    style="cursor: pointer;"
                 >
 
             </div>
@@ -167,11 +168,9 @@ if(
 
                 <h3>TASKS</h3>
 
-                <div id="listaTasksNpc">
+                <div id="listaTasksNpc"></div>
 
-                </div>
-
-                <button onclick="adicionarTaskNpc()">
+                <button type="button" onclick="adicionarTaskNpc()">
                     + Task
                 </button>
 
@@ -182,6 +181,8 @@ if(
     </div>
 
 </div>
+
+<script src="Painel.js"></script>
 
 </body>
 </html>
