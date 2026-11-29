@@ -13,6 +13,12 @@ const usuarios = [
         senha: "Enomedepatre",
         tipo: "usuario"
     },
+    
+     {
+        email: "ElizeMo@Ordo.com",
+        senha: "Sniper75",
+        tipo: "usuario"
+    },
 
     {
         email: "lucca.veneficus@Ordo.com",
@@ -27,7 +33,7 @@ const usuarios = [
     },
 
     {
-        email: "Bubblepink@Ordo.com",
+        email: "Gumbubble@assasin.com",
         senha: "PirulitosSaudáveis",
         tipo: "usuario"
     },
