@@ -98,7 +98,7 @@ function comprimirImagemAteLimite(arquivo, maxLado = 2560, qualidade = 0.88, cal
             const ctx = canvas.getContext("2d");
             ctx.drawImage(img, 0, 0, width, height);
 
-            const tipoSaida = arquivo.type === "image/png" ? "image/png" : "image/jpeg";
+           const tipoSaida = "image/jpeg";
             const resultado = tipoSaida === "image/png"
                 ? canvas.toDataURL("image/png")
                 : canvas.toDataURL("image/jpeg", qualidade);
@@ -118,7 +118,7 @@ function escolherImagemDoPc(callback) {
     input.onchange = function (e) {
         const arquivo = e.target.files[0];
         if (!arquivo) return;
-        comprimirImagemAteLimite(arquivo, 2560, 0.88, callback);
+        comprimirImagemAteLimite(arquivo, 800, 0.5, callback);
     };
 
     input.click();
