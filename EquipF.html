@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Bem Vindos</title>
+
+    <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+    <div class="login-box">
+
+        <h1>Bem Vindos</h1>
+
+        <input
+            type="email"
+            id="email"
+            placeholder="E-mail"
+        >
+
+        <input
+            type="password"
+            id="senha"
+            placeholder="Senha"
+        >
+
+        <input
+            type="password"
+            id="codigoAdmin"
+            placeholder="Código de confirmação do admin"
+            style="display: none;"
+        >
+
+        <div class="lembrar">
+
+            <input
+                type="checkbox"
+                id="lembrar"
+            >
+
+            <label for="lembrar">
+                Lembrar login
+            </label>
+
+        </div>
+
+        <button type="button" onclick="entrar()">
+            Entrar
+        </button>
+
+        <p id="erro"></p>
+
+    </div>
+
+    <script src="java.js"></script>
+
+</body>
+</html>
