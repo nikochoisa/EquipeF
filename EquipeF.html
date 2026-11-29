@@ -165,17 +165,44 @@ let perfisEquipeCache = {};
 let npcAbertoId = null;
 let fotoPerfilEquipe = FOTO_PADRAO_EQUIPE;
 
+function converterParaArray(valor) {
+    if (Array.isArray(valor)) return valor.filter(Boolean);
+    if (valor && typeof valor === "object") {
+        return Object.keys(valor)
+            .sort((a, b) => Number(a) - Number(b))
+            .map((chave) => valor[chave])
+            .filter(Boolean);
+    }
+    return [];
+}
+
+function normalizarDadosEquipe(parsed) {
+    if (!parsed || typeof parsed !== "object") return null;
+    return {
+        ...parsed,
+        dias: parsed.dias ?? "",
+        hora: parsed.hora ?? "",
+        elite: converterParaArray(parsed.elite),
+        especialistas: converterParaArray(parsed.especialistas),
+        confianca: converterParaArray(parsed.confianca),
+        tasksPorNpc: parsed.tasksPorNpc && typeof parsed.tasksPorNpc === "object" ? parsed.tasksPorNpc : {}
+    };
+}
+
 function obterEmailUsuarioEquipe() {
     const email = sessionStorage.getItem("emailUsuario");
     return email && email.trim() ? email.trim().toLowerCase() : "convidado";
 }
 
 function chavePerfilEquipe(email) {
-    return encodeURIComponent(String(email || "convidado").trim().toLowerCase().replace(/\./g, "_"));
+    return String(email || "convidado")
+        .trim()
+        .toLowerCase()
+        .replace(/\./g, "_");
 }
 
 async function lerNoFirebaseEquipe(caminho) {
-    const resposta = await fetch(`${FIREBASE_DB_URL_EQUIPE}/${caminho}.json`);
+    const resposta = await fetch(`${FIREBASE_DB_URL_EQUIPE}/${caminho}.json?t=${Date.now()}`);
     if (!resposta.ok) {
         throw new Error(`Erro ao ler ${caminho}: ${resposta.status}`);
     }
@@ -194,10 +221,23 @@ async function escreverNoFirebaseEquipe(caminho, dados) {
     return await resposta.json();
 }
 
+function encontrarPerfilNoCache(email) {
+    const chave = chavePerfilEquipe(email);
+    if (perfisEquipeCache[chave]) return perfisEquipeCache[chave];
+
+    // Fallback caso alguma chave antiga tenha sido salva com %40 ou maiúsculas
+    const chaveMinuscula = chave.toLowerCase();
+    for (const [k, v] of Object.entries(perfisEquipeCache || {})) {
+        if (decodeURIComponent(k).toLowerCase() === chaveMinuscula) {
+            return v;
+        }
+    }
+    return {};
+}
+
 function carregarPerfilEquipe() {
     const email = obterEmailUsuarioEquipe();
-    const chave = chavePerfilEquipe(email);
-    const meuPerfil = perfisEquipeCache[chave] || {};
+    const meuPerfil = encontrarPerfilNoCache(email);
 
     fotoPerfilEquipe = meuPerfil.foto || FOTO_PADRAO_EQUIPE;
     document.getElementById("perfilFoto").src = fotoPerfilEquipe;
@@ -368,7 +408,7 @@ function renderizarConteudoModal(id) {
     const containerTasks = document.getElementById("listaTasksNpc");
     containerTasks.innerHTML = "";
 
-    const tasks = (dadosEquipe.tasksPorNpc && dadosEquipe.tasksPorNpc[id]) || [];
+    const tasks = converterParaArray(dadosEquipe.tasksPorNpc && dadosEquipe.tasksPorNpc[id]);
 
     tasks.forEach((task) => {
         const dias = task.dias ?? 1;
@@ -417,23 +457,17 @@ function renderizarEquipe() {
     document.getElementById("hora").value = dadosEquipe.hora || "";
     document.getElementById("dias").value = dadosEquipe.dias || "";
 
-    if (Array.isArray(dadosEquipe.elite)) {
-        dadosEquipe.elite.forEach((npc) => {
-            divElite.innerHTML += criarCardAgenteEquipe(npc);
-        });
-    }
+    dadosEquipe.elite.forEach((npc) => {
+        divElite.innerHTML += criarCardAgenteEquipe(npc);
+    });
 
-    if (Array.isArray(dadosEquipe.especialistas)) {
-        dadosEquipe.especialistas.forEach((npc) => {
-            divEsp.innerHTML += criarCardAgenteEquipe(npc);
-        });
-    }
+    dadosEquipe.especialistas.forEach((npc) => {
+        divEsp.innerHTML += criarCardAgenteEquipe(npc);
+    });
 
-    if (Array.isArray(dadosEquipe.confianca)) {
-        dadosEquipe.confianca.forEach((npc) => {
-            divConf.innerHTML += criarCardConfiancaEquipe(npc);
-        });
-    }
+    dadosEquipe.confianca.forEach((npc) => {
+        divConf.innerHTML += criarCardConfiancaEquipe(npc);
+    });
 
     if (npcAbertoId) {
         renderizarConteudoModal(npcAbertoId);
@@ -443,7 +477,7 @@ function renderizarEquipe() {
 async function iniciarEquipe() {
     const salvoLocal = localStorage.getItem("painelCompleto");
     if (salvoLocal) {
-        dadosEquipe = JSON.parse(salvoLocal);
+        dadosEquipe = normalizarDadosEquipe(JSON.parse(salvoLocal));
     }
 
     const perfisLocal = localStorage.getItem("perfisUsuarios");
@@ -460,8 +494,11 @@ async function iniciarEquipe() {
             lerNoFirebaseEquipe("perfisUsuarios")
         ]);
 
+        console.log("[FIREBASE] painelCompleto:", painelNuvem);
+        console.log("[FIREBASE] perfisUsuarios:", perfisNuvem);
+
         if (painelNuvem) {
-            dadosEquipe = painelNuvem;
+            dadosEquipe = normalizarDadosEquipe(painelNuvem);
             localStorage.setItem("painelCompleto", JSON.stringify(dadosEquipe));
         }
 
@@ -473,13 +510,13 @@ async function iniciarEquipe() {
         carregarPerfilEquipe();
         renderizarEquipe();
     } catch (erro) {
-        console.error("Falha ao sincronizar com o Firebase:", erro);
+        console.error("[FIREBASE] Falha ao sincronizar:", erro);
     }
 }
 
 window.addEventListener("storage", function (evento) {
     if (evento.key === "painelCompleto") {
-        dadosEquipe = JSON.parse(evento.newValue || "null");
+        dadosEquipe = normalizarDadosEquipe(JSON.parse(evento.newValue || "null"));
         renderizarEquipe();
     }
     if (evento.key === "perfisUsuarios") {
