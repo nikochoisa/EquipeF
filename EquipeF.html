@@ -246,36 +246,56 @@ function carregarPerfilEquipe() {
     document.getElementById("perfilTexto").value = meuPerfil.texto || "";
 }
 
-function comprimirImagemEquipe(arquivo, maxLado = 2560, qualidade = 0.88, callback) {
+function comprimirImagemPorPxEQualidade(arquivo, callback) {
     const leitor = new FileReader();
     leitor.onload = function (evento) {
         const img = new Image();
         img.onload = function () {
-            let { width, height } = img;
+            const etapas = [
+                { maxPx: 1600, qualidade: 0.75, formato: "image/jpeg" },
+                { maxPx: 1280, qualidade: 0.70, formato: "image/jpeg" },
+                { maxPx: 1024, qualidade: 0.65, formato: "image/jpeg" },
+                { maxPx: 800,  qualidade: 0.60, formato: "image/jpeg" }
+            ];
 
-            if (width > maxLado || height > maxLado) {
-                if (width >= height) {
-                    height = Math.round((height * maxLado) / width);
-                    width = maxLado;
-                } else {
-                    width = Math.round((width * maxLado) / height);
-                    height = maxLado;
+            // Se for PNG pequeno, mantém PNG na primeira tentativa; se ficar grande, cai pro JPEG acima
+            if (arquivo.type === "image/png" && arquivo.size <= 900000) {
+                etapas.unshift({ maxPx: 1280, qualidade: 0.85, formato: "image/png" });
+            }
+
+            let resultadoFinal = "";
+
+            for (const etapa of etapas) {
+                let { width, height } = img;
+
+                if (width > etapa.maxPx || height > etapa.maxPx) {
+                    if (width >= height) {
+                        height = Math.round((height * etapa.maxPx) / width);
+                        width = etapa.maxPx;
+                    } else {
+                        width = Math.round((width * etapa.maxPx) / height);
+                        height = etapa.maxPx;
+                    }
+                }
+
+                const canvas = document.createElement("canvas");
+                canvas.width = width;
+                canvas.height = height;
+
+                const ctx = canvas.getContext("2d");
+                ctx.drawImage(img, 0, 0, width, height);
+
+                resultadoFinal = etapa.formato === "image/png"
+                    ? canvas.toDataURL("image/png")
+                    : canvas.toDataURL("image/jpeg", etapa.qualidade);
+
+                // ~1.2 MB em base64 costuma salvar rápido e sem engasgo
+                if (resultadoFinal.length <= 1200000) {
+                    break;
                 }
             }
 
-            const canvas = document.createElement("canvas");
-            canvas.width = width;
-            canvas.height = height;
-
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, width, height);
-
-            const tipoSaida = arquivo.type === "image/png" ? "image/png" : "image/jpeg";
-            const resultado = tipoSaida === "image/png"
-                ? canvas.toDataURL("image/png")
-                : canvas.toDataURL("image/jpeg", qualidade);
-
-            callback(resultado);
+            callback(resultadoFinal);
         };
         img.src = evento.target.result;
     };
