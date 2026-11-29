@@ -225,7 +225,6 @@ function encontrarPerfilNoCache(email) {
     const chave = chavePerfilEquipe(email);
     if (perfisEquipeCache[chave]) return perfisEquipeCache[chave];
 
-    // Fallback caso alguma chave antiga tenha sido salva com %40 ou maiúsculas
     const chaveMinuscula = chave.toLowerCase();
     for (const [k, v] of Object.entries(perfisEquipeCache || {})) {
         if (decodeURIComponent(k).toLowerCase() === chaveMinuscula) {
@@ -258,7 +257,6 @@ function comprimirImagemPorPxEQualidade(arquivo, callback) {
                 { maxPx: 800,  qualidade: 0.60, formato: "image/jpeg" }
             ];
 
-            // Se for PNG pequeno, mantém PNG na primeira tentativa; se ficar grande, cai pro JPEG acima
             if (arquivo.type === "image/png" && arquivo.size <= 900000) {
                 etapas.unshift({ maxPx: 1280, qualidade: 0.85, formato: "image/png" });
             }
@@ -289,7 +287,6 @@ function comprimirImagemPorPxEQualidade(arquivo, callback) {
                     ? canvas.toDataURL("image/png")
                     : canvas.toDataURL("image/jpeg", etapa.qualidade);
 
-                // ~1.2 MB em base64 costuma salvar rápido e sem engasgo
                 if (resultadoFinal.length <= 1200000) {
                     break;
                 }
@@ -310,7 +307,7 @@ function trocarFotoPerfilEquipe() {
     input.onchange = function (e) {
         const arquivo = e.target.files[0];
         if (!arquivo) return;
-        comprimirImagemEquipe(arquivo, 2560, 0.88, function (imagemProcessada) {
+        comprimirImagemPorPxEQualidade(arquivo, function (imagemProcessada) {
             fotoPerfilEquipe = imagemProcessada;
             document.getElementById("perfilFoto").src = imagemProcessada;
         });
