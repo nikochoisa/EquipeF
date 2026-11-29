@@ -531,7 +531,7 @@ select:disabled{
     width:100%;
     height:100%;
 
-    background:rgba(0,0,0,.72);
+    background:rgba(0,0,0,.78);
 
     display:none;
 
@@ -539,14 +539,18 @@ select:disabled{
 
     align-items:center;
 
+    padding:20px;
+
     z-index:9999;
 }
 
 .modal-content{
 
-    width:900px;
+    width:1140px;
 
-    height:700px;
+    max-width:95vw;
+
+    max-height:92vh;
 
     background:linear-gradient(180deg, #120203 0%, #210103 100%);
 
@@ -554,7 +558,7 @@ select:disabled{
 
     border:none;
 
-    padding:20px;
+    padding:24px;
 
     overflow:auto;
 }
@@ -587,11 +591,13 @@ select:disabled{
 
     display:grid;
 
-    grid-template-columns:1fr 1fr;
+    grid-template-columns:1.35fr 1fr;
 
-    gap:20px;
+    gap:24px;
 
     margin-top:20px;
+
+    align-items:stretch;
 }
 
 .foto-area{
@@ -600,7 +606,13 @@ select:disabled{
 
     background:rgba(176, 26, 44, 0.14);
 
-    height:500px;
+    min-height:560px;
+
+    max-height:74vh;
+
+    width:100%;
+
+    padding:12px;
 
     display:flex;
 
@@ -615,7 +627,9 @@ select:disabled{
 
     height:100%;
 
-    object-fit:cover;
+    max-height:70vh;
+
+    object-fit:contain;
 }
 
 .tasks-area{
@@ -624,7 +638,9 @@ select:disabled{
 
     background:rgba(176, 26, 44, 0.14);
 
-    padding:10px;
+    padding:14px;
+
+    max-height:74vh;
 
     overflow:auto;
 }
@@ -674,6 +690,7 @@ select:disabled{
 
     color:white;
 }
+
 /* =========================================
    ADAPTAÇÃO PARA CELULAR (RESPONSIVO)
    ========================================= */
@@ -739,7 +756,6 @@ select:disabled{
     #perfilTexto {
         width: 100%;
         box-sizing: border-box;
-        rows: 10;
         min-height: 180px;
     }
 
@@ -777,13 +793,19 @@ select:disabled{
     }
 
     .modal-grid {
-        flex-direction: column;
+        grid-template-columns: 1fr;
         gap: 15px;
+    }
+
+    .foto-area {
+        min-height: 260px;
+        max-height: 55vh;
     }
 
     .foto-grande {
         width: 100%;
-        max-width: 220px;
+        max-width: 100%;
+        max-height: 52vh;
         height: auto;
         margin: 0 auto;
         display: block;
@@ -791,5 +813,6 @@ select:disabled{
 
     .tasks-area {
         width: 100%;
+        max-height: none;
     }
 }
