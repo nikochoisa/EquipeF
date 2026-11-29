@@ -609,14 +609,7 @@ select:disabled{
     align-items:center;
 }
 
-.foto-grande{
 
-    width:100%;
-
-    height:100%;
-
-    object-fit:cover;
-}
 
 .tasks-area{
 
@@ -781,13 +774,7 @@ select:disabled{
         gap: 15px;
     }
 
-    .foto-grande {
-        width: 100%;
-        max-width: 220px;
-        height: auto;
-        margin: 0 auto;
-        display: block;
-    }
+    
 
     .tasks-area {
         width: 100%;
