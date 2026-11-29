@@ -112,7 +112,6 @@ function comprimirImagemPorPxEQualidade(arquivo, callback) {
                 { maxPx: 800,  qualidade: 0.60, formato: "image/jpeg" }
             ];
 
-            // Se for PNG pequeno, mantém PNG na primeira tentativa; se ficar grande, cai pro JPEG acima
             if (arquivo.type === "image/png" && arquivo.size <= 900000) {
                 etapas.unshift({ maxPx: 1280, qualidade: 0.85, formato: "image/png" });
             }
@@ -143,7 +142,6 @@ function comprimirImagemPorPxEQualidade(arquivo, callback) {
                     ? canvas.toDataURL("image/png")
                     : canvas.toDataURL("image/jpeg", etapa.qualidade);
 
-                // ~1.2 MB em base64 costuma salvar rápido e sem engasgo
                 if (resultadoFinal.length <= 1200000) {
                     break;
                 }
@@ -156,11 +154,17 @@ function comprimirImagemPorPxEQualidade(arquivo, callback) {
     leitor.readAsDataURL(arquivo);
 }
 
-input.onchange = function (e) {
-    const arquivo = e.target.files[0];
-    if (!arquivo) return;
-    comprimirImagemPorPxEQualidade(arquivo, callback);
-};
+function escolherImagemDoPc(callback) {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+
+    input.onchange = function (e) {
+        const arquivo = e.target.files[0];
+        if (!arquivo) return;
+        comprimirImagemPorPxEQualidade(arquivo, callback);
+    };
+
     input.click();
 }
 
@@ -407,126 +411,4 @@ function abrirModalNpc(id, categoria, index) {
 
     const npc = dadosPainel[categoria][index];
 
-    document.getElementById("modalNome").innerText = npc.nome || "NPC Sem Nome";
-
-    const imgModal = document.getElementById("modalImagem");
-    imgModal.src = npc.fotoPainel || FOTO_PADRAO;
-
-    imgModal.onclick = function () {
-        trocarFotoPainelNpc(npcAtualCategoria, npcAtualIndex);
-    };
-
-    if (!dadosPainel.tasksPorNpc[npcAtualId]) {
-        dadosPainel.tasksPorNpc[npcAtualId] = [];
-    }
-
-    renderizarTasksNpc();
-    document.getElementById("modalNpc").style.display = "flex";
-}
-
-function fecharModal() {
-    salvarTasksNpc();
-    document.getElementById("modalNpc").style.display = "none";
-    npcAtualId = null;
-    npcAtualCategoria = null;
-    npcAtualIndex = null;
-}
-
-function adicionarTaskNpc() {
-    if (!npcAtualId) return;
-    salvarTasksNpc();
-
-    dadosPainel.tasksPorNpc[npcAtualId].push({
-        texto: "",
-        concluido: false,
-        dias: 1
-    });
-
-    renderizarTasksNpc();
-}
-
-function renderizarTasksNpc() {
-    const container = document.getElementById("listaTasksNpc");
-    container.innerHTML = "";
-
-    const tasks = converterParaArray(dadosPainel.tasksPorNpc[npcAtualId]);
-
-    tasks.forEach((task, i) => {
-        container.innerHTML += `
-            <div class="task-npc">
-                <textarea onchange="atualizarTask(${i}, 'texto', this.value)">${task.texto || ""}</textarea>
-
-                <div class="task-footer">
-                    <label>
-                        <input type="checkbox" ${task.concluido ? "checked" : ""}
-                            onchange="atualizarTask(${i}, 'concluido', this.checked)">
-                        CONCLUÍDO
-                    </label>
-
-                    <div>
-                        <input type="number" class="campo" min="0" value="${task.dias ?? 1}"
-                            onchange="atualizarTask(${i}, 'dias', this.value)">
-                        <span>DIAS PRA CONCLUIR</span>
-                    </div>
-
-                    <button type="button" onclick="removerTaskNpc(${i})">✕</button>
-                </div>
-            </div>
-        `;
-    });
-}
-
-function atualizarTask(index, campo, valor) {
-    if (!npcAtualId) return;
-    dadosPainel.tasksPorNpc[npcAtualId][index][campo] = valor;
-}
-
-function removerTaskNpc(index) {
-    if (!npcAtualId) return;
-    dadosPainel.tasksPorNpc[npcAtualId].splice(index, 1);
-    renderizarTasksNpc();
-}
-
-function salvarTasksNpc() {
-    if (!npcAtualId) return;
-    const container = document.getElementById("listaTasksNpc");
-    const cards = container.querySelectorAll(".task-npc");
-    const tasksAtualizadas = [];
-
-    cards.forEach((card) => {
-        const texto = card.querySelector("textarea")?.value ?? "";
-        const concluido = card.querySelector('input[type="checkbox"]')?.checked ?? false;
-        const dias = card.querySelector('input[type="number"]')?.value ?? 1;
-        tasksAtualizadas.push({ texto, concluido, dias });
-    });
-
-    dadosPainel.tasksPorNpc[npcAtualId] = tasksAtualizadas;
-}
-
-async function salvarTudo() {
-    salvarTasksNpc();
-
-    const elCabecalho = document.getElementById("cabecalho");
-    if (elCabecalho) {
-        dadosPainel.cabecalho = elCabecalho.value;
-    }
-
-    dadosPainel.hora = document.getElementById("hora").value;
-    dadosPainel.dias = document.getElementById("dias").value;
-
-    try {
-        localStorage.setItem("painelCompleto", JSON.stringify(dadosPainel));
-        await Promise.all([
-            escreverNoFirebase("painelCompleto", dadosPainel),
-            salvarPerfilUsuarioNaNuvem()
-        ]);
-        alert("Painel e perfil salvos na nuvem!");
-    } catch (e) {
-        console.error(e);
-        alert("Erro ao guardar na nuvem. Se usaste uma imagem muito grande, tenta uma menor.");
-    }
-}
-
-function escaparAspas(str) {
-    return String(str || "").replace(/"/g, "&quot;");
-}
+    document.getElementById("modalNome").inner
