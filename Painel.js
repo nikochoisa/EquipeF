@@ -156,17 +156,11 @@ function comprimirImagemPorPxEQualidade(arquivo, callback) {
     leitor.readAsDataURL(arquivo);
 }
 
-function escolherImagemDoPc(callback) {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = "image/*";
-
-    input.onchange = function (e) {
-        const arquivo = e.target.files[0];
-        if (!arquivo) return;
-        comprimirImagemAteLimite(arquivo, 2560, 0.88, callback);
-    };
-
+input.onchange = function (e) {
+    const arquivo = e.target.files[0];
+    if (!arquivo) return;
+    comprimirImagemPorPxEQualidade(arquivo, callback);
+};
     input.click();
 }
 
