@@ -170,7 +170,7 @@ function obterEmailUsuarioEquipe() {
 
 function carregarPerfilEquipe() {
     const email = obterEmailUsuarioEquipe();
-    const perfis = JSON.parse(localStorage.getItem("perfisUsuarios") || "{}");
+    const perfis = JSON.parse(https://console.firebase.google.com/project/equipef-be9bc/database/equipef-be9bc-default-rtdb/data/~2F?hl=pt-br.getItem("perfisUsuarios") || "{}");
     const meuPerfil = perfis[email] || {};
 
     fotoPerfilEquipe = meuPerfil.foto || FOTO_PADRAO_EQUIPE;
@@ -202,7 +202,7 @@ function trocarFotoPerfilEquipe() {
 
 function salvarPerfilEquipe() {
     const email = obterEmailUsuarioEquipe();
-    const perfis = JSON.parse(localStorage.getItem("perfisUsuarios") || "{}");
+    const perfis = JSON.parse(https://console.firebase.google.com/project/equipef-be9bc/database/equipef-be9bc-default-rtdb/data/~2F?hl=pt-br.getItem("perfisUsuarios") || "{}");
 
     perfis[email] = {
         foto: fotoPerfilEquipe,
@@ -212,7 +212,7 @@ function salvarPerfilEquipe() {
     };
 
     try {
-        localStorage.setItem("perfisUsuarios", JSON.stringify(perfis));
+        https://console.firebase.google.com/project/equipef-be9bc/database/equipef-be9bc-default-rtdb/data/~2F?hl=pt-br.setItem("perfisUsuarios", JSON.stringify(perfis));
         if (email === "convidado") {
             alert("Perfil salvo como 'convidado' (sem login na sessão). Faça login para vincular à conta!");
         } else {
@@ -337,7 +337,7 @@ function fecharModalEquipe() {
 }
 
 function renderizarEquipe() {
-    dadosEquipe = JSON.parse(localStorage.getItem("painelCompleto"));
+    dadosEquipe = JSON.parse(https://console.firebase.google.com/project/equipef-be9bc/database/equipef-be9bc-default-rtdb/data/~2F?hl=pt-br.getItem("painelCompleto"));
 
     const divElite = document.getElementById("listaElite");
     const divEsp = document.getElementById("listaEspecialistas");
