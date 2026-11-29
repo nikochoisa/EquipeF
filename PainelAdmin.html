@@ -154,12 +154,22 @@ if (
 
             <div class="foto-area">
 
+                <label for="selectImagemNpc" style="display: block; margin-bottom: 6px;">
+                    Imagem do projeto
+                </label>
+
+                <select
+                    id="selectImagemNpc"
+                    class="campo"
+                    onchange="selecionarImagemNpcDoProjeto(this.value)"
+                    style="margin-bottom: 10px;"
+                ></select>
+
                 <img
                     id="modalImagem"
                     src="https://via.placeholder.com/300"
                     alt="Imagem do NPC"
                     class="foto-grande"
-                    style="cursor: pointer;"
                 >
 
             </div>
