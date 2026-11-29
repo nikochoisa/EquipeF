@@ -526,42 +526,9 @@ async function salvarTudo() {
 function escaparAspas(str) {
     return String(str || "").replace(/"/g, "&quot;");
 }
-function comprimirImagemAteLimite(arquivo, callback);
-    const leitor = new FileReader();
-
-    leitor.onload = function(e) {
-        const img = new Image();
-
-        img.onload = function() {
-            const canvas = document.createElement("canvas");
-
-            let width = img.width;
-            let height = img.height;
-            const maxLado = 1200;
-
-            if (width > maxLado || height > maxLado) {
-                if (width >= height) {
-                    height = Math.round((height * maxLado) / width);
-                    width = maxLado;
-                } else {
-                    width = Math.round((width * maxLado) / height);
-                    height = maxLado;
-                }
-            }
-
-            canvas.width = width;
-            canvas.height = height;
-
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, width, height);
-
-            callback(
-                canvas.toDataURL("image/jpeg", 0.75)
-            );
-        };
-
-        img.src = e.target.result;
-    };
-
-    leitor.readAsDataURL(arquivo);
+async function comprimirImagemAteLimite(file, maxSizeMB) {
+  const maxSizeInBytes = maxSizeMB * 1024 * 1024;
+  // Implementation logic (e.g., using canvas.toBlob with quality adjustment)
+  console.log("Compressing:", file.name, "to limit:", maxSizeMB, "MB");
+  // return compressedBlob;
 }
