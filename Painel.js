@@ -78,10 +78,17 @@ function carregarPerfilUsuario() {
     const meuPerfil = encontrarPerfilNoCache(email);
 
     fotoPerfilAtual = meuPerfil.foto || FOTO_PADRAO;
-    document.getElementById("perfilFoto").src = fotoPerfilAtual;
-    document.getElementById("perfilNome").value = meuPerfil.nome || "";
-    document.getElementById("perfilSubnome").value = meuPerfil.subnome || "";
-    document.getElementById("perfilTexto").value = meuPerfil.texto || "";
+    const elFoto = document.getElementById("perfilFoto");
+    if (elFoto) elFoto.src = fotoPerfilAtual;
+
+    const elNome = document.getElementById("perfilNome");
+    if (elNome) elNome.value = meuPerfil.nome || "";
+
+    const elSub = document.getElementById("perfilSubnome");
+    if (elSub) elSub.value = meuPerfil.subnome || "";
+
+    const elTexto = document.getElementById("perfilTexto");
+    if (elTexto) elTexto.value = meuPerfil.texto || "";
 }
 
 async function salvarPerfilUsuarioNaNuvem() {
@@ -90,9 +97,9 @@ async function salvarPerfilUsuarioNaNuvem() {
 
     const perfilAtualizado = {
         foto: fotoPerfilAtual,
-        nome: document.getElementById("perfilNome").value,
-        subnome: document.getElementById("perfilSubnome").value,
-        texto: document.getElementById("perfilTexto").value
+        nome: document.getElementById("perfilNome")?.value || "",
+        subnome: document.getElementById("perfilSubnome")?.value || "",
+        texto: document.getElementById("perfilTexto")?.value || ""
     };
 
     perfisCache[chave] = perfilAtualizado;
@@ -100,44 +107,7 @@ async function salvarPerfilUsuarioNaNuvem() {
     await escreverNoFirebase(`perfisUsuarios/${chave}`, perfilAtualizado);
 }
 
-function comprimirImagemAteLimite(arquivo, limitePx, qualidade, callback) {
-    const leitor = new FileReader();
-    leitor.onload = function (evento) {
-        const img = new Image();
-        img.onload = function () {
-            let width = img.width;
-            let height = img.height;
-
-            if (width > limitePx || height > limitePx) {
-                if (width >= height) {
-                    height = Math.round((height * limitePx) / width);
-                    width = limitePx;
-                } else {
-                    width = Math.round((width * limitePx) / height);
-                    height = limitePx;
-                }
-            }
-
-            const canvas = document.createElement("canvas");
-            canvas.width = width;
-            canvas.height = height;
-
-            const ctx = canvas.getContext("2d");
-            ctx.clearRect(0, 0, width, height);
-            ctx.drawImage(img, 0, 0, width, height);
-
-            let resultado = canvas.toDataURL("image/jpeg", qualidade);
-            if (resultado.length > 1800000) {
-                resultado = canvas.toDataURL("image/jpeg", 0.6);
-            }
-
-            callback(resultado);
-        };
-        img.src = evento.target.result;
-    };
-    leitor.readAsDataURL(arquivo);
-}
-
+// FUNÇÃO SEGURA E DIRETA DE UPLOAD DE IMAGEM DO PC
 function escolherImagemDoPc(callback) {
     const input = document.createElement("input");
     input.type = "file";
@@ -146,7 +116,37 @@ function escolherImagemDoPc(callback) {
     input.onchange = function (e) {
         const arquivo = e.target.files[0];
         if (!arquivo) return;
-        comprimirImagemAteLimite(arquivo, 1920, 0.78, callback);
+
+        const leitor = new FileReader();
+        leitor.onload = function (evento) {
+            const img = new Image();
+            img.onload = function () {
+                const canvas = document.createElement("canvas");
+                let width = img.width;
+                let height = img.height;
+                const maxLado = 1200;
+
+                if (width > maxLado || height > maxLado) {
+                    if (width >= height) {
+                        height = Math.round((height * maxLado) / width);
+                        width = maxLado;
+                    } else {
+                        width = Math.round((width * maxLado) / height);
+                        height = maxLado;
+                    }
+                }
+
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext("2d");
+                ctx.drawImage(img, 0, 0, width, height);
+
+                const base64Otimizado = canvas.toDataURL("image/jpeg", 0.75);
+                callback(base64Otimizado);
+            };
+            img.src = evento.target.result;
+        };
+        leitor.readAsDataURL(arquivo);
     };
 
     input.click();
@@ -155,7 +155,8 @@ function escolherImagemDoPc(callback) {
 function trocarFotoPerfil() {
     escolherImagemDoPc(function (imagemProcessada) {
         fotoPerfilAtual = imagemProcessada;
-        document.getElementById("perfilFoto").src = imagemProcessada;
+        const elFoto = document.getElementById("perfilFoto");
+        if (elFoto) elFoto.src = imagemProcessada;
     });
 }
 
@@ -175,13 +176,11 @@ function aplicarDadosPainel(parsed) {
         tasksPorNpc: parsed.tasksPorNpc && typeof parsed.tasksPorNpc === "object" ? parsed.tasksPorNpc : {}
     };
 
-    const elCabecalho = document.getElementById("cabecalho");
-    if (elCabecalho) {
-        elCabecalho.value = dadosPainel.cabecalho;
-    }
+    const elDias = document.getElementById("dias");
+    if (elDias) elDias.value = dadosPainel.dias;
 
-    document.getElementById("dias").value = dadosPainel.dias;
-    document.getElementById("hora").value = dadosPainel.hora;
+    const elHora = document.getElementById("hora");
+    if (elHora) elHora.value = dadosPainel.hora;
 }
 
 window.onload = async function () {
@@ -245,7 +244,8 @@ function trocarFotoPainelNpc(categoria, index) {
     escolherImagemDoPc(function (imagemProcessada) {
         dadosPainel[categoria][index].fotoPainel = imagemProcessada;
         if (npcAtualId && dadosPainel[categoria][index].id === npcAtualId) {
-            document.getElementById("modalImagem").src = imagemProcessada;
+            const imgModal = document.getElementById("modalImagem");
+            if (imgModal) imgModal.src = imagemProcessada;
         }
     });
 }
@@ -287,22 +287,28 @@ function adicionarConfianca() {
 
 function renderizarListas() {
     const divElite = document.getElementById("listaElite");
-    divElite.innerHTML = "";
-    dadosPainel.elite.forEach((npc, index) => {
-        divElite.innerHTML += criarCardAgente(npc, "elite", index);
-    });
+    if (divElite) {
+        divElite.innerHTML = "";
+        dadosPainel.elite.forEach((npc, index) => {
+            divElite.innerHTML += criarCardAgente(npc, "elite", index);
+        });
+    }
 
     const divEsp = document.getElementById("listaEspecialistas");
-    divEsp.innerHTML = "";
-    dadosPainel.especialistas.forEach((npc, index) => {
-        divEsp.innerHTML += criarCardAgente(npc, "especialistas", index);
-    });
+    if (divEsp) {
+        divEsp.innerHTML = "";
+        dadosPainel.especialistas.forEach((npc, index) => {
+            divEsp.innerHTML += criarCardAgente(npc, "especialistas", index);
+        });
+    }
 
     const divConf = document.getElementById("listaConfianca");
-    divConf.innerHTML = "";
-    dadosPainel.confianca.forEach((npc, index) => {
-        divConf.innerHTML += criarCardConfianca(npc, index);
-    });
+    if (divConf) {
+        divConf.innerHTML = "";
+        dadosPainel.confianca.forEach((npc, index) => {
+            divConf.innerHTML += criarCardConfianca(npc, index);
+        });
+    }
 }
 
 function criarCardAgente(npc, categoria, index) {
@@ -391,27 +397,30 @@ function abrirModalNpc(id, categoria, index) {
     npcAtualIndex = index;
 
     const npc = dadosPainel[categoria][index];
-
-    document.getElementById("modalNome").innerText = npc.nome || "NPC Sem Nome";
+    const elModalNome = document.getElementById("modalNome");
+    if (elModalNome) elModalNome.innerText = npc.nome || "NPC Sem Nome";
 
     const imgModal = document.getElementById("modalImagem");
-    imgModal.src = npc.fotoPainel || FOTO_PADRAO;
-
-    imgModal.onclick = function () {
-        trocarFotoPainelNpc(npcAtualCategoria, npcAtualIndex);
-    };
+    if (imgModal) {
+        imgModal.src = npc.fotoPainel || FOTO_PADRAO;
+        imgModal.onclick = function () {
+            trocarFotoPainelNpc(npcAtualCategoria, npcAtualIndex);
+        };
+    }
 
     if (!dadosPainel.tasksPorNpc[npcAtualId]) {
         dadosPainel.tasksPorNpc[npcAtualId] = [];
     }
 
     renderizarTasksNpc();
-    document.getElementById("modalNpc").style.display = "flex";
+    const elModal = document.getElementById("modalNpc");
+    if (elModal) elModal.style.display = "flex";
 }
 
 function fecharModal() {
     salvarTasksNpc();
-    document.getElementById("modalNpc").style.display = "none";
+    const elModal = document.getElementById("modalNpc");
+    if (elModal) elModal.style.display = "none";
     npcAtualId = null;
     npcAtualCategoria = null;
     npcAtualIndex = null;
@@ -432,6 +441,7 @@ function adicionarTaskNpc() {
 
 function renderizarTasksNpc() {
     const container = document.getElementById("listaTasksNpc");
+    if (!container) return;
     container.innerHTML = "";
 
     const tasks = converterParaArray(dadosPainel.tasksPorNpc[npcAtualId]);
@@ -475,6 +485,7 @@ function removerTaskNpc(index) {
 function salvarTasksNpc() {
     if (!npcAtualId) return;
     const container = document.getElementById("listaTasksNpc");
+    if (!container) return;
     const cards = container.querySelectorAll(".task-npc");
     const tasksAtualizadas = [];
 
@@ -496,8 +507,8 @@ async function salvarTudo() {
         dadosPainel.cabecalho = elCabecalho.value;
     }
 
-    dadosPainel.hora = document.getElementById("hora").value;
-    dadosPainel.dias = document.getElementById("dias").value;
+    dadosPainel.hora = document.getElementById("hora")?.value || "";
+    dadosPainel.dias = document.getElementById("dias")?.value || "";
 
     try {
         localStorage.setItem("painelCompleto", JSON.stringify(dadosPainel));
@@ -508,7 +519,7 @@ async function salvarTudo() {
         alert("Painel e perfil salvos na nuvem!");
     } catch (e) {
         console.error(e);
-        alert("Erro ao guardar na nuvem. Se usaste uma imagem muito grande, tenta uma menor.");
+        alert("Erro ao guardar na nuvem. A imagem pode ser muito pesada.");
     }
 }
 
