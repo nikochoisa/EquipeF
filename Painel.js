@@ -1,6 +1,14 @@
 const FIREBASE_DB_URL = "https://equipef-be9bc-default-rtdb.firebaseio.com";
 const FOTO_PADRAO = "https://via.placeholder.com/300";
 
+// Liste aqui os arquivos de imagem que estão dentro da pasta do seu projeto
+const IMAGENS_NPC_PROJETO = [
+    { rotulo: "Padrão", caminho: "https://via.placeholder.com/300" },
+    { rotulo: "Agente 01", caminho: "imagens/npcs/agente-01.png" },
+    { rotulo: "Especialista 01", caminho: "imagens/npcs/especialista-01.webp" },
+    { rotulo: "Aliado Confiança", caminho: "imagens/npcs/confianca-01.jpg" }
+];
+
 let dadosPainel = {
     cabecalho: "Cabeçalho",
     dias: "",
@@ -17,17 +25,31 @@ let npcAtualCategoria = null;
 let npcAtualIndex = null;
 let fotoPerfilAtual = FOTO_PADRAO;
 
+function converterParaArray(valor) {
+    if (Array.isArray(valor)) return valor.filter(Boolean);
+    if (valor && typeof valor === "object") {
+        return Object.keys(valor)
+            .sort((a, b) => Number(a) - Number(b))
+            .map((chave) => valor[chave])
+            .filter(Boolean);
+    }
+    return [];
+}
+
 function obterEmailLogado() {
     const email = sessionStorage.getItem("emailUsuario");
     return email && email.trim() ? email.trim().toLowerCase() : "admin@email.com";
 }
 
 function chavePerfilFirebase(email) {
-    return encodeURIComponent(String(email || "admin@email.com").trim().toLowerCase().replace(/\./g, "_"));
+    return String(email || "admin@email.com")
+        .trim()
+        .toLowerCase()
+        .replace(/\./g, "_");
 }
 
 async function lerNoFirebase(caminho) {
-    const resposta = await fetch(`${FIREBASE_DB_URL}/${caminho}.json`);
+    const resposta = await fetch(`${FIREBASE_DB_URL}/${caminho}.json?t=${Date.now()}`);
     if (!resposta.ok) {
         throw new Error(`Erro ao ler ${caminho}: ${resposta.status}`);
     }
@@ -46,21 +68,28 @@ async function escreverNoFirebase(caminho, dados) {
     return await resposta.json();
 }
 
+function encontrarPerfilNoCache(email) {
+    const chave = chavePerfilFirebase(email);
+    if (perfisCache[chave]) return perfisCache[chave];
+
+    const chaveMinuscula = chave.toLowerCase();
+    for (const [k, v] of Object.entries(perfisCache || {})) {
+        if (decodeURIComponent(k).toLowerCase() === chaveMinuscula) {
+            return v;
+        }
+    }
+    return {};
+}
+
 function carregarPerfilUsuario() {
     const email = obterEmailLogado();
-    const chave = chavePerfilFirebase(email);
-    const meuPerfil = perfisCache[chave] || {};
+    const meuPerfil = encontrarPerfilNoCache(email);
 
     fotoPerfilAtual = meuPerfil.foto || FOTO_PADRAO;
-    const elFoto = document.getElementById("perfilFoto");
-    const elNome = document.getElementById("perfilNome");
-    const elSubnome = document.getElementById("perfilSubnome");
-    const elTexto = document.getElementById("perfilTexto");
-
-    if (elFoto) elFoto.src = fotoPerfilAtual;
-    if (elNome) elNome.value = meuPerfil.nome || "";
-    if (elSubnome) elSubnome.value = meuPerfil.subnome || "";
-    if (elTexto) elTexto.value = meuPerfil.texto || "";
+    document.getElementById("perfilFoto").src = fotoPerfilAtual;
+    document.getElementById("perfilNome").value = meuPerfil.nome || "";
+    document.getElementById("perfilSubnome").value = meuPerfil.subnome || "";
+    document.getElementById("perfilTexto").value = meuPerfil.texto || "";
 }
 
 async function salvarPerfilUsuarioNaNuvem() {
@@ -69,9 +98,9 @@ async function salvarPerfilUsuarioNaNuvem() {
 
     const perfilAtualizado = {
         foto: fotoPerfilAtual,
-        nome: document.getElementById("perfilNome")?.value ?? "",
-        subnome: document.getElementById("perfilSubnome")?.value ?? "",
-        texto: document.getElementById("perfilTexto")?.value ?? ""
+        nome: document.getElementById("perfilNome").value,
+        subnome: document.getElementById("perfilSubnome").value,
+        texto: document.getElementById("perfilTexto").value
     };
 
     perfisCache[chave] = perfilAtualizado;
@@ -79,61 +108,68 @@ async function salvarPerfilUsuarioNaNuvem() {
     await escreverNoFirebase(`perfisUsuarios/${chave}`, perfilAtualizado);
 }
 
-function comprimirImagemAteLimite(arquivo, maxLado = 800, qualidade = 0.5, callback) {
-    if (!arquivo || !arquivo.type.startsWith("image/")) {
-        alert("Por favor, selecione um arquivo de imagem válido.");
-        return;
-    }
+// Mantido exclusivamente para a foto de perfil do usuário
+function comprimirImagemPesada(arquivo, callback, maxLadoInicial = 1920, qualidadeInicial = 0.78) {
+    const leitor = new FileReader();
+    leitor.onload = function (evento) {
+        const img = new Image();
+        img.onload = function () {
+            let maxLado = maxLadoInicial;
+            let qualidade = qualidadeInicial;
+            let resultado = "";
 
-    const urlTemporaria = URL.createObjectURL(arquivo);
-    const img = new Image();
+            const usarJpeg = arquivo.type !== "image/png" || arquivo.size > 1500000;
+            const tipoSaida = usarJpeg ? "image/jpeg" : "image/png";
 
-    img.onload = function () {
-        let { width, height } = img;
+            for (let tentativa = 0; tentativa < 5; tentativa++) {
+                let { width, height } = img;
 
-        if (width > maxLado || height > maxLado) {
-            if (width >= height) {
-                height = Math.round((height * maxLado) / width);
-                width = maxLado;
-            } else {
-                width = Math.round((width * maxLado) / height);
-                height = maxLado;
+                if (width > maxLado || height > maxLado) {
+                    if (width >= height) {
+                        height = Math.round((height * maxLado) / width);
+                        width = maxLado;
+                    } else {
+                        width = Math.round((width * maxLado) / height);
+                        height = maxLado;
+                    }
+                }
+
+                const canvas = document.createElement("canvas");
+                canvas.width = width;
+                canvas.height = height;
+
+                const ctx = canvas.getContext("2d");
+                ctx.clearRect(0, 0, width, height);
+                ctx.drawImage(img, 0, 0, width, height);
+
+                resultado = tipoSaida === "image/png"
+                    ? canvas.toDataURL("image/png")
+                    : canvas.toDataURL("image/jpeg", qualidade);
+
+                if (resultado.length <= 1800000) {
+                    break;
+                }
+
+                maxLado = Math.round(maxLado * 0.75);
+                qualidade = Math.max(0.45, Number((qualidade - 0.12).toFixed(2)));
             }
-        }
 
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, width, height);
-
-        const resultado = canvas.toDataURL("image/jpeg", qualidade);
-
-        URL.revokeObjectURL(urlTemporaria);
-
-        if (typeof callback === "function") {
             callback(resultado);
-        }
+        };
+        img.src = evento.target.result;
     };
-
-    img.onerror = function () {
-        URL.revokeObjectURL(urlTemporaria);
-        alert("Não foi possível ler a imagem selecionada.");
-    };
-
-    img.src = urlTemporaria;
+    leitor.readAsDataURL(arquivo);
 }
 
-function escolherImagemDoPc(callback, maxLado = 800, qualidade = 0.5) {
+function escolherImagemDoPc(callback) {
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "image/*";
 
     input.onchange = function (e) {
-        const arquivo = e.target.files && e.target.files[0];
+        const arquivo = e.target.files[0];
         if (!arquivo) return;
-        comprimirImagemAteLimite(arquivo, maxLado, qualidade, callback);
+        comprimirImagemPesada(arquivo, callback, 1920, 0.78);
     };
 
     input.click();
@@ -142,14 +178,12 @@ function escolherImagemDoPc(callback, maxLado = 800, qualidade = 0.5) {
 function trocarFotoPerfil() {
     escolherImagemDoPc(function (imagemProcessada) {
         fotoPerfilAtual = imagemProcessada;
-        const elFoto = document.getElementById("perfilFoto");
-        if (elFoto) elFoto.src = imagemProcessada;
+        document.getElementById("perfilFoto").src = imagemProcessada;
     });
 }
 
 function normalizarLista(lista) {
-    if (!Array.isArray(lista)) return [];
-    return lista.map(normalizarNpc);
+    return converterParaArray(lista).map(normalizarNpc);
 }
 
 function aplicarDadosPainel(parsed) {
@@ -165,13 +199,12 @@ function aplicarDadosPainel(parsed) {
     };
 
     const elCabecalho = document.getElementById("cabecalho");
-    if (elCabecalho) elCabecalho.value = dadosPainel.cabecalho;
+    if (elCabecalho) {
+        elCabecalho.value = dadosPainel.cabecalho;
+    }
 
-    const elDias = document.getElementById("dias");
-    if (elDias) elDias.value = dadosPainel.dias;
-
-    const elHora = document.getElementById("hora");
-    if (elHora) elHora.value = dadosPainel.hora;
+    document.getElementById("dias").value = dadosPainel.dias;
+    document.getElementById("hora").value = dadosPainel.hora;
 }
 
 window.onload = async function () {
@@ -207,7 +240,7 @@ window.onload = async function () {
         carregarPerfilUsuario();
         renderizarListas();
     } catch (erro) {
-        console.error("Falha ao carregar dados do Firebase:", erro);
+        console.error("[FIREBASE] Falha ao carregar dados:", erro);
     }
 };
 
@@ -224,93 +257,157 @@ function gerarId() {
     return "npc_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
 }
 
-function trocarIconeNpc(categoria, index) {
-    escolherImagemDoPc(function (imagemProcessada) {
-        dadosPainel[categoria][index].icone = imagemProcessada;
-        renderizarListas();
+function obterNpcAtivo() {
+    if (!npcAtualCategoria || npcAtualIndex === null) return null;
+    const lista = dadosPainel[npcAtualCategoria];
+    return Array.isArray(lista) ? lista[npcAtualIndex] || null : null;
+}
+
+function popularSelectImagensNpc(valorAtual) {
+    const select = document.getElementById("selectImagemNpc");
+    if (!select) return;
+
+    select.innerHTML = "";
+
+    const opcoes = [...IMAGENS_NPC_PROJETO];
+    if (valorAtual && !opcoes.some((item) => item.caminho === valorAtual)) {
+        opcoes.unshift({ rotulo: `Atual (${valorAtual})`, caminho: valorAtual });
+    }
+
+    opcoes.forEach((item) => {
+        const option = document.createElement("option");
+        option.value = item.caminho;
+        option.textContent = item.rotulo;
+        if (item.caminho === valorAtual) {
+            option.selected = true;
+        }
+        select.appendChild(option);
     });
 }
 
-function trocarFotoPainelNpc(categoria, index) {
-    escolherImagemDoPc(function (imagemProcessada) {
-        dadosPainel[categoria][index].fotoPainel = imagemProcessada;
-        if (npcAtualId && dadosPainel[categoria][index].id === npcAtualId) {
-            const elModalImg = document.getElementById("modalImagem");
-            if (elModalImg) elModalImg.src = imagemProcessada;
-        }
-    });
+function selecionarImagemNpcDoProjeto(caminhoEscolhido) {
+    const imgModal = document.getElementById("modalImagem");
+    if (imgModal) {
+        imgModal.src = caminhoEscolhido;
+    }
+
+    const npc = obterNpcAtivo();
+    if (npc) {
+        npc.icone = caminhoEscolhido;
+        npc.foto = caminhoEscolhido;
+        npc.fotoPainel = caminhoEscolhido;
+        renderizarListas();
+    }
+}
+
+function atualizarImagemNpcNoCard(categoria, index, caminhoEscolhido) {
+    const npc = dadosPainel[categoria]?.[index];
+    if (!npc) return;
+
+    npc.icone = caminhoEscolhido;
+    npc.foto = caminhoEscolhido;
+    npc.fotoPainel = caminhoEscolhido;
+
+    if (npcAtualId && npc.id === npcAtualId) {
+        const imgModal = document.getElementById("modalImagem");
+        if (imgModal) imgModal.src = caminhoEscolhido;
+        popularSelectImagensNpc(caminhoEscolhido);
+    }
+
+    renderizarListas();
+}
+
+function criarSelectMiniNpc(npc, categoria, index) {
+    const imagemAtual = npc.fotoPainel || npc.foto || npc.icone || FOTO_PADRAO;
+    const opcoes = [...IMAGENS_NPC_PROJETO];
+    if (imagemAtual && !opcoes.some((item) => item.caminho === imagemAtual)) {
+        opcoes.unshift({ rotulo: `Atual (${imagemAtual})`, caminho: imagemAtual });
+    }
+
+    const optionsHtml = opcoes.map((item) => {
+        const selected = item.caminho === imagemAtual ? "selected" : "";
+        return `<option value="${escaparAspas(item.caminho)}" ${selected}>${escaparAspas(item.rotulo)}</option>`;
+    }).join("");
+
+    return `
+        <select class="campo" onchange="atualizarImagemNpcNoCard('${categoria}', ${index}, this.value)">
+            ${optionsHtml}
+        </select>
+    `;
 }
 
 function adicionarElite() {
+    const imgPadrao = IMAGENS_NPC_PROJETO[0]?.caminho || FOTO_PADRAO;
     dadosPainel.elite.push({
         id: gerarId(),
         nome: "",
         tipo: "",
         status: "LIVRE",
-        icone: FOTO_PADRAO,
-        fotoPainel: FOTO_PADRAO
+        icone: imgPadrao,
+        foto: imgPadrao,
+        fotoPainel: imgPadrao
     });
     renderizarListas();
 }
 
 function adicionarEspecialista() {
+    const imgPadrao = IMAGENS_NPC_PROJETO[0]?.caminho || FOTO_PADRAO;
     dadosPainel.especialistas.push({
         id: gerarId(),
         nome: "",
         tipo: "",
         status: "LIVRE",
-        icone: FOTO_PADRAO,
-        fotoPainel: FOTO_PADRAO
+        icone: imgPadrao,
+        foto: imgPadrao,
+        fotoPainel: imgPadrao
     });
     renderizarListas();
 }
 
 function adicionarConfianca() {
+    const imgPadrao = IMAGENS_NPC_PROJETO[0]?.caminho || FOTO_PADRAO;
     dadosPainel.confianca.push({
         id: gerarId(),
         nome: "",
         blocos: 5,
-        icone: FOTO_PADRAO,
-        fotoPainel: FOTO_PADRAO
+        icone: imgPadrao,
+        foto: imgPadrao,
+        fotoPainel: imgPadrao
     });
     renderizarListas();
 }
 
 function renderizarListas() {
     const divElite = document.getElementById("listaElite");
-    if (divElite) {
-        divElite.innerHTML = "";
-        dadosPainel.elite.forEach((npc, index) => {
-            divElite.innerHTML += criarCardAgente(npc, "elite", index);
-        });
-    }
+    divElite.innerHTML = "";
+    dadosPainel.elite.forEach((npc, index) => {
+        divElite.innerHTML += criarCardAgente(npc, "elite", index);
+    });
 
     const divEsp = document.getElementById("listaEspecialistas");
-    if (divEsp) {
-        divEsp.innerHTML = "";
-        dadosPainel.especialistas.forEach((npc, index) => {
-            divEsp.innerHTML += criarCardAgente(npc, "especialistas", index);
-        });
-    }
+    divEsp.innerHTML = "";
+    dadosPainel.especialistas.forEach((npc, index) => {
+        divEsp.innerHTML += criarCardAgente(npc, "especialistas", index);
+    });
 
     const divConf = document.getElementById("listaConfianca");
-    if (divConf) {
-        divConf.innerHTML = "";
-        dadosPainel.confianca.forEach((npc, index) => {
-            divConf.innerHTML += criarCardConfianca(npc, index);
-        });
-    }
+    divConf.innerHTML = "";
+    dadosPainel.confianca.forEach((npc, index) => {
+        divConf.innerHTML += criarCardConfianca(npc, index);
+    });
 }
 
 function criarCardAgente(npc, categoria, index) {
     const classeOcupado = npc.status === "OCUPADO" ? "ocupado" : "";
+    const imgAtual = npc.icone || npc.foto || npc.fotoPainel || FOTO_PADRAO;
 
     return `
         <div class="agente-card ${classeOcupado}">
-            <img src="${npc.icone || FOTO_PADRAO}" class="npc-icon" alt="Icon"
-                onclick="trocarIconeNpc('${categoria}', ${index})">
+            <img src="${escaparAspas(imgAtual)}" class="npc-icon" alt="Icon">
 
             <div>
+                ${criarSelectMiniNpc(npc, categoria, index)}
+
                 <select class="campo" onchange="atualizarStatus('${categoria}', ${index}, this.value)">
                     <option value="LIVRE" ${npc.status === "LIVRE" ? "selected" : ""}>LIVRE</option>
                     <option value="OCUPADO" ${npc.status === "OCUPADO" ? "selected" : ""}>OCUPADO</option>
@@ -331,6 +428,7 @@ function criarCardAgente(npc, categoria, index) {
 
 function criarCardConfianca(npc, index) {
     const qtdBlocos = Math.max(0, Math.min(10, Number(npc.blocos) || 0));
+    const imgAtual = npc.icone || npc.foto || npc.fotoPainel || FOTO_PADRAO;
     let blocosHtml = "";
     for (let i = 0; i < qtdBlocos; i++) {
         blocosHtml += `<div class="bloco"></div>`;
@@ -338,10 +436,11 @@ function criarCardConfianca(npc, index) {
 
     return `
         <div class="agente-card">
-            <img src="${npc.icone || FOTO_PADRAO}" class="npc-icon" alt="Icon"
-                onclick="trocarIconeNpc('confianca', ${index})">
+            <img src="${escaparAspas(imgAtual)}" class="npc-icon" alt="Icon">
 
             <div>
+                ${criarSelectMiniNpc(npc, "confianca", index)}
+
                 <input type="text" class="campo" placeholder="Nome" value="${escaparAspas(npc.nome)}"
                     oninput="atualizarCampoNpc('confianca', ${index}, 'nome', this.value)">
 
@@ -388,31 +487,26 @@ function abrirModalNpc(id, categoria, index) {
     npcAtualIndex = index;
 
     const npc = dadosPainel[categoria][index];
+    const imagemAtual = npc.fotoPainel || npc.foto || npc.icone || FOTO_PADRAO;
 
-    const elModalNome = document.getElementById("modalNome");
-    if (elModalNome) elModalNome.innerText = npc.nome || "NPC Sem Nome";
+    document.getElementById("modalNome").innerText = npc.nome || "NPC Sem Nome";
 
     const imgModal = document.getElementById("modalImagem");
-    if (imgModal) {
-        imgModal.src = npc.fotoPainel || FOTO_PADRAO;
-        imgModal.onclick = function () {
-            trocarFotoPainelNpc(npcAtualCategoria, npcAtualIndex);
-        };
-    }
+    imgModal.src = imagemAtual;
+
+    popularSelectImagensNpc(imagemAtual);
 
     if (!dadosPainel.tasksPorNpc[npcAtualId]) {
         dadosPainel.tasksPorNpc[npcAtualId] = [];
     }
 
     renderizarTasksNpc();
-    const elModalNpc = document.getElementById("modalNpc");
-    if (elModalNpc) elModalNpc.style.display = "flex";
+    document.getElementById("modalNpc").style.display = "flex";
 }
 
 function fecharModal() {
     salvarTasksNpc();
-    const elModalNpc = document.getElementById("modalNpc");
-    if (elModalNpc) elModalNpc.style.display = "none";
+    document.getElementById("modalNpc").style.display = "none";
     npcAtualId = null;
     npcAtualCategoria = null;
     npcAtualIndex = null;
@@ -433,10 +527,9 @@ function adicionarTaskNpc() {
 
 function renderizarTasksNpc() {
     const container = document.getElementById("listaTasksNpc");
-    if (!container) return;
     container.innerHTML = "";
 
-    const tasks = dadosPainel.tasksPorNpc[npcAtualId] || [];
+    const tasks = converterParaArray(dadosPainel.tasksPorNpc[npcAtualId]);
 
     tasks.forEach((task, i) => {
         container.innerHTML += `
@@ -477,7 +570,6 @@ function removerTaskNpc(index) {
 function salvarTasksNpc() {
     if (!npcAtualId) return;
     const container = document.getElementById("listaTasksNpc");
-    if (!container) return;
     const cards = container.querySelectorAll(".task-npc");
     const tasksAtualizadas = [];
 
@@ -499,15 +591,8 @@ async function salvarTudo() {
         dadosPainel.cabecalho = elCabecalho.value;
     }
 
-    const elHora = document.getElementById("hora");
-    if (elHora) {
-        dadosPainel.hora = elHora.value;
-    }
-
-    const elDias = document.getElementById("dias");
-    if (elDias) {
-        dadosPainel.dias = elDias.value;
-    }
+    dadosPainel.hora = document.getElementById("hora").value;
+    dadosPainel.dias = document.getElementById("dias").value;
 
     try {
         localStorage.setItem("painelCompleto", JSON.stringify(dadosPainel));
