@@ -152,7 +152,7 @@ function comprimirImagemPesada(arquivo, callback, maxLadoInicial = 1920, qualida
     leitor.readAsDataURL(arquivo);
 }
 
-// CORRIGIDO: Agora chama corretamente a função "comprimirImagemPesada"
+// CORRIGIDO: Agora chama corretamente a função "comprimirImagemPesada" e abre o seletor
 function escolherImagemDoPc(callback) {
     const input = document.createElement("input");
     input.type = "file";
@@ -321,7 +321,7 @@ function renderizarListas() {
 }
 
 function criarCardAgente(npc, categoria, index) {
-    const classeOcupado = npc.status === "OCUPADO ? "ocupado" : "";
+    const classeOcupado = npc.status === "OCUPADO" ? "ocupado" : "";
 
     return `
         <div class="agente-card ${classeOcupado}">
