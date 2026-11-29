@@ -167,6 +167,9 @@ function escolherImagemDoPc(callback) {
     input.click();
 }
 
+    input.click();
+}
+
 function trocarFotoPerfil() {
     escolherImagemDoPc(function (imagemProcessada) {
         fotoPerfilAtual = imagemProcessada;
