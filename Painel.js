@@ -17,31 +17,17 @@ let npcAtualCategoria = null;
 let npcAtualIndex = null;
 let fotoPerfilAtual = FOTO_PADRAO;
 
-function converterParaArray(valor) {
-    if (Array.isArray(valor)) return valor.filter(Boolean);
-    if (valor && typeof valor === "object") {
-        return Object.keys(valor)
-            .sort((a, b) => Number(a) - Number(b))
-            .map((chave) => valor[chave])
-            .filter(Boolean);
-    }
-    return [];
-}
-
 function obterEmailLogado() {
     const email = sessionStorage.getItem("emailUsuario");
     return email && email.trim() ? email.trim().toLowerCase() : "admin@email.com";
 }
 
 function chavePerfilFirebase(email) {
-    return String(email || "admin@email.com")
-        .trim()
-        .toLowerCase()
-        .replace(/\./g, "_");
+    return encodeURIComponent(String(email || "admin@email.com").trim().toLowerCase().replace(/\./g, "_"));
 }
 
 async function lerNoFirebase(caminho) {
-    const resposta = await fetch(`${FIREBASE_DB_URL}/${caminho}.json?t=${Date.now()}`);
+    const resposta = await fetch(`${FIREBASE_DB_URL}/${caminho}.json`);
     if (!resposta.ok) {
         throw new Error(`Erro ao ler ${caminho}: ${resposta.status}`);
     }
@@ -60,22 +46,10 @@ async function escreverNoFirebase(caminho, dados) {
     return await resposta.json();
 }
 
-function encontrarPerfilNoCache(email) {
-    const chave = chavePerfilFirebase(email);
-    if (perfisCache[chave]) return perfisCache[chave];
-
-    const chaveMinuscula = chave.toLowerCase();
-    for (const [k, v] of Object.entries(perfisCache || {})) {
-        if (decodeURIComponent(k).toLowerCase() === chaveMinuscula) {
-            return v;
-        }
-    }
-    return {};
-}
-
 function carregarPerfilUsuario() {
     const email = obterEmailLogado();
-    const meuPerfil = encontrarPerfilNoCache(email);
+    const chave = chavePerfilFirebase(email);
+    const meuPerfil = perfisCache[chave] || {};
 
     fotoPerfilAtual = meuPerfil.foto || FOTO_PADRAO;
     document.getElementById("perfilFoto").src = fotoPerfilAtual;
@@ -100,56 +74,36 @@ async function salvarPerfilUsuarioNaNuvem() {
     await escreverNoFirebase(`perfisUsuarios/${chave}`, perfilAtualizado);
 }
 
-function comprimirImagemPorPxEQualidade(arquivo, callback) {
+function comprimirImagemAteLimite(arquivo, maxLado = 2560, qualidade = 0.88, callback) {
     const leitor = new FileReader();
     leitor.onload = function (evento) {
         const img = new Image();
         img.onload = function () {
-            const etapas = [
-                { maxPx: 1600, qualidade: 0.75, formato: "image/jpeg" },
-                { maxPx: 1280, qualidade: 0.70, formato: "image/jpeg" },
-                { maxPx: 1024, qualidade: 0.65, formato: "image/jpeg" },
-                { maxPx: 800,  qualidade: 0.60, formato: "image/jpeg" }
-            ];
+            let { width, height } = img;
 
-            // Se for PNG pequeno, mantém PNG na primeira tentativa; se ficar grande, cai pro JPEG acima
-            if (arquivo.type === "image/png" && arquivo.size <= 900000) {
-                etapas.unshift({ maxPx: 1280, qualidade: 0.85, formato: "image/png" });
-            }
-
-            let resultadoFinal = "";
-
-            for (const etapa of etapas) {
-                let { width, height } = img;
-
-                if (width > etapa.maxPx || height > etapa.maxPx) {
-                    if (width >= height) {
-                        height = Math.round((height * etapa.maxPx) / width);
-                        width = etapa.maxPx;
-                    } else {
-                        width = Math.round((width * etapa.maxPx) / height);
-                        height = etapa.maxPx;
-                    }
-                }
-
-                const canvas = document.createElement("canvas");
-                canvas.width = width;
-                canvas.height = height;
-
-                const ctx = canvas.getContext("2d");
-                ctx.drawImage(img, 0, 0, width, height);
-
-                resultadoFinal = etapa.formato === "image/png"
-                    ? canvas.toDataURL("image/png")
-                    : canvas.toDataURL("image/jpeg", etapa.qualidade);
-
-                // ~1.2 MB em base64 costuma salvar rápido e sem engasgo
-                if (resultadoFinal.length <= 1200000) {
-                    break;
+            if (width > maxLado || height > maxLado) {
+                if (width >= height) {
+                    height = Math.round((height * maxLado) / width);
+                    width = maxLado;
+                } else {
+                    width = Math.round((width * maxLado) / height);
+                    height = maxLado;
                 }
             }
 
-            callback(resultadoFinal);
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+
+            const tipoSaida = arquivo.type === "image/png" ? "image/png" : "image/jpeg";
+            const resultado = tipoSaida === "image/png"
+                ? canvas.toDataURL("image/png")
+                : canvas.toDataURL("image/jpeg", qualidade);
+
+            callback(resultado);
         };
         img.src = evento.target.result;
     };
@@ -178,7 +132,8 @@ function trocarFotoPerfil() {
 }
 
 function normalizarLista(lista) {
-    return converterParaArray(lista).map(normalizarNpc);
+    if (!Array.isArray(lista)) return [];
+    return lista.map(normalizarNpc);
 }
 
 function aplicarDadosPainel(parsed) {
@@ -222,9 +177,6 @@ window.onload = async function () {
             lerNoFirebase("perfisUsuarios")
         ]);
 
-        console.log("[FIREBASE] painelCompleto:", painelNuvem);
-        console.log("[FIREBASE] perfisUsuarios:", perfisNuvem);
-
         if (painelNuvem) {
             aplicarDadosPainel(painelNuvem);
             localStorage.setItem("painelCompleto", JSON.stringify(dadosPainel));
@@ -238,7 +190,7 @@ window.onload = async function () {
         carregarPerfilUsuario();
         renderizarListas();
     } catch (erro) {
-        console.error("[FIREBASE] Falha ao carregar dados:", erro);
+        console.error("Falha ao carregar dados do Firebase:", erro);
     }
 };
 
@@ -455,7 +407,7 @@ function renderizarTasksNpc() {
     const container = document.getElementById("listaTasksNpc");
     container.innerHTML = "";
 
-    const tasks = converterParaArray(dadosPainel.tasksPorNpc[npcAtualId]);
+    const tasks = dadosPainel.tasksPorNpc[npcAtualId] || [];
 
     tasks.forEach((task, i) => {
         container.innerHTML += `
