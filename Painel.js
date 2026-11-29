@@ -100,49 +100,35 @@ async function salvarPerfilUsuarioNaNuvem() {
     await escreverNoFirebase(`perfisUsuarios/${chave}`, perfilAtualizado);
 }
 
-function comprimirImagemPesada(arquivo, callback, maxLadoInicial = 1920, qualidadeInicial = 0.78) {
+function comprimirImagemAteLimite(arquivo, limitePx, qualidade, callback) {
     const leitor = new FileReader();
     leitor.onload = function (evento) {
         const img = new Image();
         img.onload = function () {
-            let maxLado = maxLadoInicial;
-            let qualidade = qualidadeInicial;
-            let resultado = "";
+            let width = img.width;
+            let height = img.height;
 
-            const usarJpeg = arquivo.type !== "image/png" || arquivo.size > 1500000;
-            const tipoSaida = usarJpeg ? "image/jpeg" : "image/png";
-
-            for (let tentativa = 0; tentativa < 5; tentativa++) {
-                let { width, height } = img;
-
-                if (width > maxLado || height > maxLado) {
-                    if (width >= height) {
-                        height = Math.round((height * maxLado) / width);
-                        width = maxLado;
-                    } else {
-                        width = Math.round((width * maxLado) / height);
-                        height = maxLado;
-                    }
+            if (width > limitePx || height > limitePx) {
+                if (width >= height) {
+                    height = Math.round((height * limitePx) / width);
+                    width = limitePx;
+                } else {
+                    width = Math.round((width * limitePx) / height);
+                    height = limitePx;
                 }
+            }
 
-                const canvas = document.createElement("canvas");
-                canvas.width = width;
-                canvas.height = height;
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
 
-                const ctx = canvas.getContext("2d");
-                ctx.clearRect(0, 0, width, height);
-                ctx.drawImage(img, 0, 0, width, height);
+            const ctx = canvas.getContext("2d");
+            ctx.clearRect(0, 0, width, height);
+            ctx.drawImage(img, 0, 0, width, height);
 
-                resultado = tipoSaida === "image/png"
-                    ? canvas.toDataURL("image/png")
-                    : canvas.toDataURL("image/jpeg", qualidade);
-
-                if (resultado.length <= 1800000) {
-                    break;
-                }
-
-                maxLado = Math.round(maxLado * 0.75);
-                qualidade = Math.max(0.45, Number((qualidade - 0.12).toFixed(2)));
+            let resultado = canvas.toDataURL("image/jpeg", qualidade);
+            if (resultado.length > 1800000) {
+                resultado = canvas.toDataURL("image/jpeg", 0.6);
             }
 
             callback(resultado);
@@ -160,7 +146,7 @@ function escolherImagemDoPc(callback) {
     input.onchange = function (e) {
         const arquivo = e.target.files[0];
         if (!arquivo) return;
-        comprimirImagemPesada(arquivo, callback, 1920, 0.78);
+        comprimirImagemAteLimite(arquivo, 1920, 0.78, callback);
     };
 
     input.click();
@@ -486,7 +472,7 @@ function removerTaskNpc(index) {
     renderizarTasksNpc();
 }
 
-def salvarTasksNpc() {
+function salvarTasksNpc() {
     if (!npcAtualId) return;
     const container = document.getElementById("listaTasksNpc");
     const cards = container.querySelectorAll(".task-npc");
