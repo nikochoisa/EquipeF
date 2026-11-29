@@ -17,17 +17,31 @@ let npcAtualCategoria = null;
 let npcAtualIndex = null;
 let fotoPerfilAtual = FOTO_PADRAO;
 
+function converterParaArray(valor) {
+    if (Array.isArray(valor)) return valor.filter(Boolean);
+    if (valor && typeof valor === "object") {
+        return Object.keys(valor)
+            .sort((a, b) => Number(a) - Number(b))
+            .map((chave) => valor[chave])
+            .filter(Boolean);
+    }
+    return [];
+}
+
 function obterEmailLogado() {
     const email = sessionStorage.getItem("emailUsuario");
     return email && email.trim() ? email.trim().toLowerCase() : "admin@email.com";
 }
 
 function chavePerfilFirebase(email) {
-    return encodeURIComponent(String(email || "admin@email.com").trim().toLowerCase().replace(/\./g, "_"));
+    return String(email || "admin@email.com")
+        .trim()
+        .toLowerCase()
+        .replace(/\./g, "_");
 }
 
 async function lerNoFirebase(caminho) {
-    const resposta = await fetch(`${FIREBASE_DB_URL}/${caminho}.json`);
+    const resposta = await fetch(`${FIREBASE_DB_URL}/${caminho}.json?t=${Date.now()}`);
     if (!resposta.ok) {
         throw new Error(`Erro ao ler ${caminho}: ${resposta.status}`);
     }
@@ -46,10 +60,22 @@ async function escreverNoFirebase(caminho, dados) {
     return await resposta.json();
 }
 
+function encontrarPerfilNoCache(email) {
+    const chave = chavePerfilFirebase(email);
+    if (perfisCache[chave]) return perfisCache[chave];
+
+    const chaveMinuscula = chave.toLowerCase();
+    for (const [k, v] of Object.entries(perfisCache || {})) {
+        if (decodeURIComponent(k).toLowerCase() === chaveMinuscula) {
+            return v;
+        }
+    }
+    return {};
+}
+
 function carregarPerfilUsuario() {
     const email = obterEmailLogado();
-    const chave = chavePerfilFirebase(email);
-    const meuPerfil = perfisCache[chave] || {};
+    const meuPerfil = encontrarPerfilNoCache(email);
 
     fotoPerfilAtual = meuPerfil.foto || FOTO_PADRAO;
     document.getElementById("perfilFoto").src = fotoPerfilAtual;
@@ -132,8 +158,7 @@ function trocarFotoPerfil() {
 }
 
 function normalizarLista(lista) {
-    if (!Array.isArray(lista)) return [];
-    return lista.map(normalizarNpc);
+    return converterParaArray(lista).map(normalizarNpc);
 }
 
 function aplicarDadosPainel(parsed) {
@@ -177,6 +202,9 @@ window.onload = async function () {
             lerNoFirebase("perfisUsuarios")
         ]);
 
+        console.log("[FIREBASE] painelCompleto:", painelNuvem);
+        console.log("[FIREBASE] perfisUsuarios:", perfisNuvem);
+
         if (painelNuvem) {
             aplicarDadosPainel(painelNuvem);
             localStorage.setItem("painelCompleto", JSON.stringify(dadosPainel));
@@ -190,7 +218,7 @@ window.onload = async function () {
         carregarPerfilUsuario();
         renderizarListas();
     } catch (erro) {
-        console.error("Falha ao carregar dados do Firebase:", erro);
+        console.error("[FIREBASE] Falha ao carregar dados:", erro);
     }
 };
 
@@ -407,7 +435,7 @@ function renderizarTasksNpc() {
     const container = document.getElementById("listaTasksNpc");
     container.innerHTML = "";
 
-    const tasks = dadosPainel.tasksPorNpc[npcAtualId] || [];
+    const tasks = converterParaArray(dadosPainel.tasksPorNpc[npcAtualId]);
 
     tasks.forEach((task, i) => {
         container.innerHTML += `
