@@ -158,8 +158,10 @@
 
 <script>
 
+const FIREBASE_DB_URL_EQUIPE = "https://equipef-be9bc-default-rtdb.firebaseio.com";
 const FOTO_PADRAO_EQUIPE = "https://via.placeholder.com/300";
 let dadosEquipe = null;
+let perfisEquipeCache = {};
 let npcAbertoId = null;
 let fotoPerfilEquipe = FOTO_PADRAO_EQUIPE;
 
@@ -168,16 +170,76 @@ function obterEmailUsuarioEquipe() {
     return email && email.trim() ? email.trim().toLowerCase() : "convidado";
 }
 
+function chavePerfilEquipe(email) {
+    return encodeURIComponent(String(email || "convidado").trim().toLowerCase().replace(/\./g, "_"));
+}
+
+async function lerNoFirebaseEquipe(caminho) {
+    const resposta = await fetch(`${FIREBASE_DB_URL_EQUIPE}/${caminho}.json`);
+    if (!resposta.ok) {
+        throw new Error(`Erro ao ler ${caminho}: ${resposta.status}`);
+    }
+    return await resposta.json();
+}
+
+async function escreverNoFirebaseEquipe(caminho, dados) {
+    const resposta = await fetch(`${FIREBASE_DB_URL_EQUIPE}/${caminho}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dados)
+    });
+    if (!resposta.ok) {
+        throw new Error(`Erro ao guardar ${caminho}: ${resposta.status}`);
+    }
+    return await resposta.json();
+}
+
 function carregarPerfilEquipe() {
     const email = obterEmailUsuarioEquipe();
-    const perfis = JSON.parse(https://console.firebase.google.com/project/equipef-be9bc/database/equipef-be9bc-default-rtdb/data/~2F?hl=pt-br.getItem("perfisUsuarios") || "{}");
-    const meuPerfil = perfis[email] || {};
+    const chave = chavePerfilEquipe(email);
+    const meuPerfil = perfisEquipeCache[chave] || {};
 
     fotoPerfilEquipe = meuPerfil.foto || FOTO_PADRAO_EQUIPE;
     document.getElementById("perfilFoto").src = fotoPerfilEquipe;
     document.getElementById("perfilNome").value = meuPerfil.nome || "";
     document.getElementById("perfilSubnome").value = meuPerfil.subnome || "";
     document.getElementById("perfilTexto").value = meuPerfil.texto || "";
+}
+
+function comprimirImagemEquipe(arquivo, maxLado = 2560, qualidade = 0.88, callback) {
+    const leitor = new FileReader();
+    leitor.onload = function (evento) {
+        const img = new Image();
+        img.onload = function () {
+            let { width, height } = img;
+
+            if (width > maxLado || height > maxLado) {
+                if (width >= height) {
+                    height = Math.round((height * maxLado) / width);
+                    width = maxLado;
+                } else {
+                    width = Math.round((width * maxLado) / height);
+                    height = maxLado;
+                }
+            }
+
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+
+            const tipoSaida = arquivo.type === "image/png" ? "image/png" : "image/jpeg";
+            const resultado = tipoSaida === "image/png"
+                ? canvas.toDataURL("image/png")
+                : canvas.toDataURL("image/jpeg", qualidade);
+
+            callback(resultado);
+        };
+        img.src = evento.target.result;
+    };
+    leitor.readAsDataURL(arquivo);
 }
 
 function trocarFotoPerfilEquipe() {
@@ -188,38 +250,40 @@ function trocarFotoPerfilEquipe() {
     input.onchange = function (e) {
         const arquivo = e.target.files[0];
         if (!arquivo) return;
-
-        const leitor = new FileReader();
-        leitor.onload = function (evento) {
-            fotoPerfilEquipe = evento.target.result;
-            document.getElementById("perfilFoto").src = fotoPerfilEquipe;
-        };
-        leitor.readAsDataURL(arquivo);
+        comprimirImagemEquipe(arquivo, 2560, 0.88, function (imagemProcessada) {
+            fotoPerfilEquipe = imagemProcessada;
+            document.getElementById("perfilFoto").src = imagemProcessada;
+        });
     };
 
     input.click();
 }
 
-function salvarPerfilEquipe() {
+async function salvarPerfilEquipe() {
     const email = obterEmailUsuarioEquipe();
-    const perfis = JSON.parse(https://console.firebase.google.com/project/equipef-be9bc/database/equipef-be9bc-default-rtdb/data/~2F?hl=pt-br.getItem("perfisUsuarios") || "{}");
+    const chave = chavePerfilEquipe(email);
 
-    perfis[email] = {
+    const perfilAtualizado = {
         foto: fotoPerfilEquipe,
         nome: document.getElementById("perfilNome").value,
         subnome: document.getElementById("perfilSubnome").value,
         texto: document.getElementById("perfilTexto").value
     };
 
+    perfisEquipeCache[chave] = perfilAtualizado;
+
     try {
-        https://console.firebase.google.com/project/equipef-be9bc/database/equipef-be9bc-default-rtdb/data/~2F?hl=pt-br.setItem("perfisUsuarios", JSON.stringify(perfis));
+        localStorage.setItem("perfisUsuarios", JSON.stringify(perfisEquipeCache));
+        await escreverNoFirebaseEquipe(`perfisUsuarios/${chave}`, perfilAtualizado);
+
         if (email === "convidado") {
-            alert("Perfil salvo como 'convidado' (sem login na sessão). Faça login para vincular à conta!");
+            alert("Perfil guardado na nuvem como 'convidado' (sem login na sessão). Faz login para vincular à conta!");
         } else {
-            alert("Perfil salvo!");
+            alert("Perfil guardado na nuvem!");
         }
     } catch (e) {
-        alert("Imagem muito grande para salvar no navegador. Tente usar uma imagem menor.");
+        console.error(e);
+        alert("Erro ao guardar perfil na nuvem. Tenta uma imagem menor.");
     }
 }
 
@@ -337,8 +401,6 @@ function fecharModalEquipe() {
 }
 
 function renderizarEquipe() {
-    dadosEquipe = JSON.parse(https://console.firebase.google.com/project/equipef-be9bc/database/equipef-be9bc-default-rtdb/data/~2F?hl=pt-br.getItem("painelCompleto"));
-
     const divElite = document.getElementById("listaElite");
     const divEsp = document.getElementById("listaEspecialistas");
     const divConf = document.getElementById("listaConfianca");
@@ -378,17 +440,55 @@ function renderizarEquipe() {
     }
 }
 
+async function iniciarEquipe() {
+    const salvoLocal = localStorage.getItem("painelCompleto");
+    if (salvoLocal) {
+        dadosEquipe = JSON.parse(salvoLocal);
+    }
+
+    const perfisLocal = localStorage.getItem("perfisUsuarios");
+    if (perfisLocal) {
+        perfisEquipeCache = JSON.parse(perfisLocal);
+    }
+
+    carregarPerfilEquipe();
+    renderizarEquipe();
+
+    try {
+        const [painelNuvem, perfisNuvem] = await Promise.all([
+            lerNoFirebaseEquipe("painelCompleto"),
+            lerNoFirebaseEquipe("perfisUsuarios")
+        ]);
+
+        if (painelNuvem) {
+            dadosEquipe = painelNuvem;
+            localStorage.setItem("painelCompleto", JSON.stringify(dadosEquipe));
+        }
+
+        if (perfisNuvem && typeof perfisNuvem === "object") {
+            perfisEquipeCache = perfisNuvem;
+            localStorage.setItem("perfisUsuarios", JSON.stringify(perfisEquipeCache));
+        }
+
+        carregarPerfilEquipe();
+        renderizarEquipe();
+    } catch (erro) {
+        console.error("Falha ao sincronizar com o Firebase:", erro);
+    }
+}
+
 window.addEventListener("storage", function (evento) {
     if (evento.key === "painelCompleto") {
+        dadosEquipe = JSON.parse(evento.newValue || "null");
         renderizarEquipe();
     }
     if (evento.key === "perfisUsuarios") {
+        perfisEquipeCache = JSON.parse(evento.newValue || "{}");
         carregarPerfilEquipe();
     }
 });
 
-carregarPerfilEquipe();
-renderizarEquipe();
+iniciarEquipe();
 
 </script>
 
