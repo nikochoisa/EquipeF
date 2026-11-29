@@ -4,9 +4,20 @@ const FOTO_PADRAO = "https://via.placeholder.com/300";
 // Liste aqui os arquivos de imagem que estão dentro da pasta do seu projeto
 const IMAGENS_NPC_PROJETO = [
     { rotulo: "Padrão", caminho: "https://via.placeholder.com/300" },
-    { rotulo: "Agente 01", caminho: "imagens/npcs/agente-01.png" },
-    { rotulo: "Especialista 01", caminho: "imagens/npcs/especialista-01.webp" },
-    { rotulo: "Aliado Confiança", caminho: "imagens/npcs/confianca-01.jpg" }
+    { rotulo: "Alan e homura", caminho: "Alan e homura.png" },
+    { rotulo: "Carmen", caminho: "Carmen.png" },
+    { rotulo: "Charlotte", caminho: "Charlotte.png" },
+    { rotulo: "Cristina", caminho: "Cristina.png" },
+    { rotulo: "Dante e emily", caminho: "Dante e emily.png" },
+    { rotulo: "Ivan", caminho: "Ivan.png" },
+    { rotulo: "Lysabdre", caminho: "Lysabdre.png" },
+    { rotulo: "Profeta", caminho: "Profeta.png" },
+    { rotulo: "Trisal", caminho: "Trisal.png" },
+    { rotulo: "Viktor", caminho: "Viktor.png" },
+    { rotulo: "az", caminho: "az.png" },
+    { rotulo: "cliff", caminho: "cliff.png" },
+    { rotulo: "huayin", caminho: "huayin.png" },
+    { rotulo: "tiagão", caminho: "tiagão.png" }
 ];
 
 let dadosPainel = {
