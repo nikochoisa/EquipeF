@@ -126,10 +126,10 @@ function entrar() {
 window.onload = function(){
 
     const lembrar =
-        https://console.firebase.google.com/project/equipef-be9bc/database/equipef-be9bc-default-rtdb/data/~2F?hl=pt-br.getItem("lembrar");
+        localStorage.getItem("lembrar");
 
     const email =
-        https://console.firebase.google.com/project/equipef-be9bc/database/equipef-be9bc-default-rtdb/data/~2F?hl=pt-br.getItem("email");
+        localStorage.getItem("email");
 
     if(
         lembrar === "true" &&
@@ -166,23 +166,23 @@ function salvarLogin(){
 
     if(lembrar.checked){
 
-        https://console.firebase.google.com/project/equipef-be9bc/database/equipef-be9bc-default-rtdb/data/~2F?hl=pt-br.setItem(
+        localStorage.setItem(
             "lembrar",
             "true"
         );
 
-        https://console.firebase.google.com/project/equipef-be9bc/database/equipef-be9bc-default-rtdb/data/~2F?hl=pt-br.setItem(
+        localStorage.setItem(
             "email",
             email.value.trim()
         );
 
     }else{
 
-        https://console.firebase.google.com/project/equipef-be9bc/database/equipef-be9bc-default-rtdb/data/~2F?hl=pt-br.removeItem(
+        localStorage.removeItem(
             "lembrar"
         );
 
-        https://console.firebase.google.com/project/equipef-be9bc/database/equipef-be9bc-default-rtdb/data/~2F?hl=pt-br.removeItem(
+        localStorage.removeItem(
             "email"
         );
     }
