@@ -43,6 +43,11 @@ const usuarios = [
         senha: "tesaonaigreja",
         tipo: "usuario"
     }
+    {
+        email: "ElizeMo@Ordo.com",
+        senha: "Sniper75",
+        tipo: "usuario"
+    }
 
 ];
 
