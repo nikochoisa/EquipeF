@@ -1,16 +1,8 @@
-@font-face{
-    font-family:'Le Mano';
-    src:url('Le Mano.ttf') format('truetype'),
-        url('Le Mano.otf') format('opentype');
-    font-weight:normal;
-    font-style:normal;
-}
-
 *{
     margin:0;
     padding:0;
     box-sizing:border-box;
-    font-family:'Le Mano', Arial, sans-serif;
+    font-family:Arial, sans-serif;
 }
 
 body{
@@ -196,7 +188,6 @@ body{
 
     object-fit:contain;
 }
-
 .topo{
 
     display:flex;
@@ -609,7 +600,14 @@ select:disabled{
     align-items:center;
 }
 
+.foto-grande{
 
+    width:100%;
+
+    height:100%;
+
+    object-fit:cover;
+}
 
 .tasks-area{
 
@@ -667,117 +665,3 @@ select:disabled{
 
     color:white;
 }
-/* =========================================
-   ADAPTAÇÃO PARA CELULAR (RESPONSIVO)
-   ========================================= */
-@media (max-width: 768px) {
-    body {
-        padding: 10px;
-        overflow-x: hidden;
-    }
-
-    .painel-admin {
-        width: 100%;
-        padding: 10px;
-        box-sizing: border-box;
-    }
-
-    /* Topo (Logo e Dias/Hora empilhados) */
-    .topo {
-        flex-direction: column;
-        align-items: center;
-        gap: 15px;
-    }
-
-    .logo-topo img {
-        max-width: 180px;
-        height: auto;
-    }
-
-    .tempo-box {
-        width: 100%;
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        align-items: center;
-        gap: 8px;
-    }
-
-    /* Área principal: perfil em cima, listas de agentes embaixo */
-    .principal {
-        flex-direction: column;
-        gap: 20px;
-    }
-
-    .players-box,
-    .lado-direito {
-        width: 100%;
-        max-width: 100%;
-        box-sizing: border-box;
-    }
-
-    /* Área da foto e nome do usuário */
-    .players-box > div {
-        flex-direction: column;
-        align-items: stretch !important;
-        text-align: center;
-    }
-
-    #perfilFoto {
-        width: 110px !important;
-        height: 110px !important;
-        margin: 0 auto;
-    }
-
-    #perfilTexto {
-        width: 100%;
-        box-sizing: border-box;
-        rows: 10;
-        min-height: 180px;
-    }
-
-    /* Cards dos NPCs */
-    .agente-card {
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-        gap: 10px;
-        padding: 12px;
-    }
-
-    .agente-card > div {
-        width: 100%;
-    }
-
-    .agente-card .campo {
-        width: 100%;
-        box-sizing: border-box;
-        margin-bottom: 6px;
-    }
-
-    .agente-card button {
-        width: 100%;
-        padding: 8px;
-    }
-
-    /* Modal do NPC no celular */
-    .modal-content {
-        width: 95%;
-        max-height: 90vh;
-        overflow-y: auto;
-        padding: 15px;
-        box-sizing: border-box;
-    }
-
-    .modal-grid {
-        flex-direction: column;
-        gap: 15px;
-    }
-
-    
-
-    .tasks-area {
-        width: 100%;
-    }
-}
-
