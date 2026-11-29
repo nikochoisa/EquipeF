@@ -526,9 +526,55 @@ async function salvarTudo() {
 function escaparAspas(str) {
     return String(str || "").replace(/"/g, "&quot;");
 }
-async function comprimirImagemAteLimite(file, maxSizeMB) {
-  const maxSizeInBytes = maxSizeMB * 1024 * 1024;
-  // Implementation logic (e.g., using canvas.toBlob with quality adjustment)
-  console.log("Compressing:", file.name, "to limit:", maxSizeMB, "MB");
-  // return compressedBlob;
+function escolherImagemDoPc(callback) {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+
+    input.onchange = function (e) {
+        const arquivo = e.target.files[0];
+        if (!arquivo) return;
+
+        const leitor = new FileReader();
+
+        leitor.onload = function (evento) {
+            const img = new Image();
+
+            img.onload = function () {
+                const canvas = document.createElement("canvas");
+
+                let width = img.width;
+                let height = img.height;
+
+                const LIMITE = 2000; // PX
+
+                if (width > LIMITE || height > LIMITE) {
+                    if (width > height) {
+                        height = Math.round(height * (LIMITE / width));
+                        width = LIMITE;
+                    } else {
+                        width = Math.round(width * (LIMITE / height));
+                        height = LIMITE;
+                    }
+                }
+
+                canvas.width = width;
+                canvas.height = height;
+
+                canvas
+                    .getContext("2d")
+                    .drawImage(img, 0, 0, width, height);
+
+                callback(
+                    canvas.toDataURL("image/jpeg", 0.85)
+                );
+            };
+
+            img.src = evento.target.result;
+        };
+
+        leitor.readAsDataURL(arquivo);
+    };
+
+    input.click();
 }
