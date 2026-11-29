@@ -526,7 +526,7 @@ async function salvarTudo() {
 function escaparAspas(str) {
     return String(str || "").replace(/"/g, "&quot;");
 }
-function comprimirImagemAteLimite(arquivo, callback) {
+function comprimirImagemAteLimite(arquivo, callback);
     const leitor = new FileReader();
 
     leitor.onload = function(e) {
