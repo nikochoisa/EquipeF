@@ -152,7 +152,6 @@ function comprimirImagemPesada(arquivo, callback, maxLadoInicial = 1920, qualida
     leitor.readAsDataURL(arquivo);
 }
 
-// CORRIGIDO: Agora chama corretamente a função "comprimirImagemPesada" e abre o seletor
 function escolherImagemDoPc(callback) {
     const input = document.createElement("input");
     input.type = "file";
@@ -163,9 +162,6 @@ function escolherImagemDoPc(callback) {
         if (!arquivo) return;
         comprimirImagemPesada(arquivo, callback, 1920, 0.78);
     };
-
-    input.click();
-}
 
     input.click();
 }
@@ -490,7 +486,7 @@ function removerTaskNpc(index) {
     renderizarTasksNpc();
 }
 
-function salvarTasksNpc() {
+def salvarTasksNpc() {
     if (!npcAtualId) return;
     const container = document.getElementById("listaTasksNpc");
     const cards = container.querySelectorAll(".task-npc");
